@@ -22,7 +22,7 @@ Each “demo app” will showcase a different feature of the audio plugin:
 - “Cubicles”: sound occlusion by world geometry  
 - “Barbershop”: a recreation of the “virtual barber shop” binaural audio demo
 
-Each of these demonstrations will be available as a WebGL app to be played on desktop, or as an app for the Meta Quest.
+Each of these demonstrations will be available as a desktop app to be played on desktop, or as an app for the Meta Quest.
 
 These demonstrations can be used as signposts marking progress of plugin development. That is, I will continue implementing features until all of the demos feel sufficiently realistic.
 
@@ -36,8 +36,38 @@ My goal is to package my library as a Unity asset, which could later be publishe
 
 In the case of remaining time in the project, one additional element I could introduce is a measurement of my plugin’s recreation of real-world sound. For example, I place multiple speakers in different locations around a lecture hall, and use a microphone to record the relative amplitudes of different frequencies at different points around the room. Then, I could recreate the lecture hall in the game engine, assign appropriate materials, and record computed audio output values; I could then compare these output values to the real values obtained using the microphone. This is within the spirit of physically-based rendering; however, its utility to a game developer may be limited as artistic choices often outweigh realism.
 
+### Timeline
+
+* Week of September 21: learn about Unity editor scripting; create boilerplate for the project  
+* Week of September 28: Read audio raytracing and spatial audio papers  
+* Week of October 5: Implement binaural rendering of spatial audio scenes with customizable HRTFs  
+* Week of October 12: implement audio raytracing basics  
+* Week of October 19: implement occlusion and interaction with scene geometry  
+* Week of October 26: implement customizable materials  
+* Week of November 2: implement misc. physical phenomena, such as Doppler effect, echo, and speed-of-sound  
+* Week of November 9: create demo scenes & build to VR  
+* Week of November 16: write final report  
+* Week of December 7: design poster
+
 ## Code Style
 - DO NOT LEAVE ANY COMMENTS IN YOUR CODE.
 - Use C# style conventions (PascalCase method names, braces on newline, etc).
 - Prefer `[SerializeField]` over `public` when exporting variables to the inspector
 - Never use `.Find()`; use singletons or serialize component/gameobject references instead
+
+## Codebase Architecture
+
+Many moving parts to this project:
+- Editor scripts
+    - SOFA conventions HRTF file import
+    - Audio material import
+- "Sidecar" components that work alongside Unity's AudioSource and AudioListener
+    - Simple audio sources that are not raytraced ("SpacetracerSourceNonPhysical")
+    - Audio sources that calculate reflection rays
+    - Audio listeners
+- Raytracing
+- Render spatial description to binaural (in-scope) or surround sound (out-of-scope, but code should be extensible to support this in the future)
+
+Separation of duties:
+- Separate editor scripts (file import helpers, etc) from code that's included in the game build
+- Isolate spatial audio rendering methods from one another (i.e. Headphones Binaural should be isolated from raytracing code, so we can easily swap it out for 5.1 rendering later)
