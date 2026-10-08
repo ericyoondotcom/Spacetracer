@@ -1,0 +1,37 @@
+using UnityEngine;
+
+[RequireComponent(typeof(AudioListener))]
+[DefaultExecutionOrder(-67)]
+public class SpacetracerListener : MonoBehaviour
+{
+    public static SpacetracerListener Instance { get; private set; }
+
+    [SerializeField]
+    SpacetracerRenderingMethod renderingMethod;
+
+    [SerializeField]
+    HrtfData hrtf;
+
+    [SerializeField]
+    [Tooltip("If listener is very close to audio source it will be very loud, we need to bound this")]
+    float minListenerDistance = 0.05f;
+    
+    private AudioListener audioListener;
+
+    public HrtfData HrtfData => hrtf;
+    public SpacetracerRenderingMethod RenderingMethod => renderingMethod;
+    public float MinListenerDistance => minListenerDistance;
+
+    private void Awake()
+    {
+        if(Instance != null)
+        {
+            Debug.LogWarning("Multiple instances of SpacetracerListener detected! Destroying duplicate");
+            Destroy(this);
+            return;
+        }
+        Instance = this;
+
+        audioListener = GetComponent<AudioListener>();
+    }
+}

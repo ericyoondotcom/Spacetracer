@@ -10,9 +10,10 @@ public class HrtfData : ScriptableObject
     string listenerName;
     [SerializeField]
     string title;
-
     [SerializeField]
     HrtfMeasurement[] measurements;
+    
+    public int MaxIrLength { get; private set; }
 
     public void Initialize(int sampleRate, string databaseName, string listenerName, string title, HrtfMeasurement[] measurements)
     {
@@ -21,6 +22,28 @@ public class HrtfData : ScriptableObject
         this.listenerName = listenerName;
         this.title = title;
         this.measurements = measurements;
+
+        for(int i = 0; i < measurements.Length; i++)
+        {
+            MaxIrLength = Mathf.Max(MaxIrLength, measurements[i].IrLength);
+        }
+    }
+
+    public HrtfMeasurement GetMeasurementForDirection(Vector3 direction)
+    {
+        // Brute force nearest neighbor search
+        HrtfMeasurement nearest = null;
+        float maxDot = float.MinValue;
+        foreach(HrtfMeasurement i in measurements)
+        {
+            float angle = Vector3.Dot(direction, i.Direction);
+            if(angle > maxDot)
+            {
+                maxDot = angle;
+                nearest = i;
+            }
+        }
+        return nearest;
     }
 }
 
@@ -49,4 +72,10 @@ public class HrtfMeasurement
         this.distance = distance;
         this.direction = direction;
     }
+
+    public float[] ConvolveLeft(float[] input) => AudioUtils.Convolve(input, irLeft);
+    public float[] ConvolveRight(float[] input) => AudioUtils.Convolve(input, irRight);
+    public int IrLength => Mathf.Max(irLeft.Length, irRight.Length);
+
+    public Vector3 Direction => direction;
 }
