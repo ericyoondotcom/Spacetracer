@@ -12,6 +12,9 @@ public class SpacetracerListener : MonoBehaviour
     [SerializeField]
     HrtfData hrtf;
 
+    public bool useDelay = true;
+    public bool useHrtf = true;
+
     [SerializeField]
     [Tooltip("If listener is very close to audio source it will be very loud, we need to bound this")]
     float minListenerDistance = 0.05f;

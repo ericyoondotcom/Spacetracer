@@ -227,7 +227,7 @@ Transform:
   m_GameObject: {fileID: 608033204}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.43262, y: 3.04, z: 0.17824}
+  m_LocalPosition: {x: 0, y: 3.04, z: 0.17824}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -260,7 +260,7 @@ AudioSource:
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
-  Loop: 0
+  Loop: 1
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
@@ -448,7 +448,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpacetracerListener
   renderingMethod: 0
-  hrtf: {fileID: -8425828054890773769, guid: de35a9ae0b1f240da8102bdd4d386606, type: 3}
+  hrtf: {fileID: -8425828054890773769, guid: 8ff4c4f187aac4ae783a72de04f95173, type: 3}
+  useDelay: 1
+  useHrtf: 1
   minListenerDistance: 0.05
 --- !u!1 &1541948849
 GameObject:

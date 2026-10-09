@@ -71,3 +71,7 @@ Many moving parts to this project:
 Separation of duties:
 - Separate editor scripts (file import helpers, etc) from code that's included in the game build
 - Isolate spatial audio rendering methods from one another (i.e. Headphones Binaural should be isolated from raytracing code, so we can easily swap it out for 5.1 rendering later)
+
+## AI Agent Responsibility
+
+The programmer prefers to write code by hand. By default, you should provide high-level guidance and/or C# code snippets *in the chat window*. Do not touch the project files UNLESS EXPLICITLY ASKED TO.

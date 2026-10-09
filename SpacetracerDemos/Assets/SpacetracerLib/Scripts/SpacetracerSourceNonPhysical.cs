@@ -21,17 +21,6 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
     {
         audioSource = GetComponent<AudioSource>();
         audioSource.spatialBlend = 0;
-        AudioSettings.GetDSPBufferSize(out chunkLength, out _);
-        monoUnfiltered = new float[chunkLength];
-        leftFiltered = new float[chunkLength];
-        rightFiltered = new float[chunkLength];
-        int accLen = (
-            chunkLength +
-            SpacetracerListener.Instance.HrtfData.MaxIrLength - 1 +
-            Mathf.CeilToInt(SpacetracerListener.Instance.HrtfData.MaxDelay)
-        ); 
-        accumulatorLeft = new float[accLen];
-        accumulatorRight = new float[accLen];
     }
 
     private void Update()
@@ -49,6 +38,22 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
     // Data is interleaved like [sample1_channel1, sample1_channel2, sample2_channel1, sample2_channel2, ...]
     private void OnAudioFilterRead(float[] data, int channels)
     {
+        int newChunkLength = data.Length / channels;
+        if(newChunkLength != chunkLength)
+        {
+            chunkLength = newChunkLength;
+            monoUnfiltered = new float[chunkLength];
+            leftFiltered = new float[chunkLength];
+            rightFiltered = new float[chunkLength];
+            int accLen = (
+                chunkLength +
+                SpacetracerListener.Instance.HrtfData.MaxIrLength - 1 +
+                Mathf.CeilToInt(SpacetracerListener.Instance.HrtfData.MaxDelay)
+            ); 
+            accumulatorLeft = new float[accLen];
+            accumulatorRight = new float[accLen];
+        }
+
         switch(SpacetracerListener.Instance.RenderingMethod)
         {
             case SpacetracerRenderingMethod.HeadphonesBinaural:
@@ -81,13 +86,31 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
             monoUnfiltered[i] *= gain;
         }
 
-        leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
-        rightFiltered = measurement.ConvolveRight(monoUnfiltered);
+        if(SpacetracerListener.Instance.useHrtf)
+        {
+            leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
+            rightFiltered = measurement.ConvolveRight(monoUnfiltered);
+        } else
+        {
+            // simple volume difference
+            leftFiltered = new float[monoUnfiltered.Length];
+            rightFiltered = new float[monoUnfiltered.Length];
+            for(int i = 0; i < monoUnfiltered.Length; i++)
+            {
+                float PAN_VS_HRTF_VOLUME = 1.0f;
+                float pan = localDirection.x / Mathf.Max(localDirection.magnitude, SpacetracerListener.Instance.MinListenerDistance);
+                leftFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f - pan);
+                rightFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f + pan);
+            }
+        }
+
 
         for(int i = 0; i < leftFiltered.Length; i++)
         {
-            accumulatorLeft[i + Mathf.RoundToInt(measurement.DelayLeft)] += leftFiltered[i];
-            accumulatorRight[i + Mathf.RoundToInt(measurement.DelayRight)] += rightFiltered[i];
+            float delayLeft = SpacetracerListener.Instance.useDelay ? measurement.DelayLeft : 0.0f;
+            float delayRight = SpacetracerListener.Instance.useDelay ? measurement.DelayRight : 0.0f;
+            accumulatorLeft[i + Mathf.RoundToInt(delayLeft)] += leftFiltered[i];
+            accumulatorRight[i + Mathf.RoundToInt(delayRight)] += rightFiltered[i];
         }
         
         for(int i = 0; i < chunkLength; i++)

@@ -112,7 +112,9 @@ class HrtfImporter : ScriptedImporter
 
     static string ReadStringAttribute(IH5Object owner, string name)
     {
-        return owner.AttributeExists(name) ? owner.Attribute(name).Read<string>() : string.Empty;
+        if (!owner.AttributeExists(name)) return string.Empty;
+        IH5Attribute attribute = owner.Attribute(name);
+        return attribute.Space.Type == H5DataspaceType.Null ? string.Empty : attribute.Read<string>();
     }
 
     static float[] CopyImpulseResponse(double[] impulseResponses, int measurement, int ear, int tapCount)
