@@ -38,6 +38,9 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
     // Data is interleaved like [sample1_channel1, sample1_channel2, sample2_channel1, sample2_channel2, ...]
     private void OnAudioFilterRead(float[] data, int channels)
     {
+        SpacetracerListener listener = SpacetracerListener.Instance;
+        if(listener == null || listener.HrtfData == null) return;
+
         int newChunkLength = data.Length / channels;
         if(newChunkLength != chunkLength)
         {
@@ -47,14 +50,14 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
             rightFiltered = new float[chunkLength];
             int accLen = (
                 chunkLength +
-                SpacetracerListener.Instance.HrtfData.MaxIrLength - 1 +
-                Mathf.CeilToInt(SpacetracerListener.Instance.HrtfData.MaxDelay)
+                listener.HrtfData.MaxIrLength - 1 +
+                Mathf.CeilToInt(listener.HrtfData.MaxDelay)
             ); 
             accumulatorLeft = new float[accLen];
             accumulatorRight = new float[accLen];
         }
 
-        switch(SpacetracerListener.Instance.RenderingMethod)
+        switch(listener.RenderingMethod)
         {
             case SpacetracerRenderingMethod.HeadphonesBinaural:
                 OnAudioFilterReadBinauralHeadphones(data, channels);
@@ -67,12 +70,14 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
 
     private void OnAudioFilterReadBinauralHeadphones(float[] data, int channels)
     {
+        SpacetracerListener listener = SpacetracerListener.Instance;
+
         if(channels != 2)
         {
             Debug.LogError("HeadphonesBinaural rendering requires 2 channels.");
             return;
         }
-        HrtfMeasurement measurement = SpacetracerListener.Instance.HrtfData.GetMeasurementForDirection(localDirection);
+        HrtfMeasurement measurement = listener.HrtfData.GetMeasurementForDirection(localDirection);
 
         for(int i = 0; i < data.Length / channels; i++)
         {
@@ -82,11 +87,11 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
             // Apply inverse linear rolloff
             // this is NOT inverse square, since we are dealing with amplitude, not intensity
             float distance = localDirection.magnitude;
-            float gain = 1.0f / Mathf.Max(distance, SpacetracerListener.Instance.MinListenerDistance);
+            float gain = 1.0f / Mathf.Max(distance, listener.MinListenerDistance);
             monoUnfiltered[i] *= gain;
         }
 
-        if(SpacetracerListener.Instance.useHrtf)
+        if(listener.useHrtf)
         {
             leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
             rightFiltered = measurement.ConvolveRight(monoUnfiltered);
@@ -98,7 +103,7 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
             for(int i = 0; i < monoUnfiltered.Length; i++)
             {
                 float PAN_VS_HRTF_VOLUME = 1.0f;
-                float pan = localDirection.x / Mathf.Max(localDirection.magnitude, SpacetracerListener.Instance.MinListenerDistance);
+                float pan = localDirection.x / Mathf.Max(localDirection.magnitude, listener.MinListenerDistance);
                 leftFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f - pan);
                 rightFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f + pan);
             }
