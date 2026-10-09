@@ -1,4 +1,5 @@
 using UnityEngine;
+using CircularBuffer;
 
 [RequireComponent(typeof(AudioSource))]
 public class SpacetracerSourceNonPhysical : MonoBehaviour
@@ -15,6 +16,7 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
     float[] rightFiltered;
     float[] spilloverLeft;
     float[] spilloverRight;
+    CircularBuffer<float> history;
 
     private void Awake()
     {
@@ -27,6 +29,7 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
         rightFiltered = new float[bufferSize];
         spilloverLeft = new float[SpacetracerListener.Instance.HrtfData.MaxIrLength - 1];
         spilloverRight = new float[SpacetracerListener.Instance.HrtfData.MaxIrLength - 1];
+        history = new CircularBuffer<float>();
     }
 
     private void Update()
@@ -63,7 +66,7 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
                         // Apply inverse linear rolloff
                         // this is NOT inverse square, since we are dealing with amplitude, not intensity
                         float distance = localDirection.magnitude;
-                        float gain = 1.0f / Mathf.max(distance, SpacetracerListener.Instance.MinListenerDistance);
+                        float gain = 1.0f / Mathf.Max(distance, SpacetracerListener.Instance.MinListenerDistance);
                         monoUnfiltered[i] *= gain;
                     }
 
@@ -77,6 +80,13 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
                         {
                             data[i * channels] = leftFiltered[i];
                             data[i * channels + 1] = rightFiltered[i];
+                            if(i < spilloverLeft.Length)
+                            {
+                                data[i * channels] += spilloverLeft[i];
+                                data[i * channels + 1] += spilloverRight[i];
+                                spilloverLeft[i] = 0.0f;
+                                spilloverRight[i] = 0.0f;
+                            }
                         } else
                         {
                             spilloverLeft[i - data.Length / channels] = leftFiltered[i];
