@@ -1,5 +1,4 @@
 using UnityEngine;
-using CircularBuffer;
 
 [RequireComponent(typeof(AudioSource))]
 public class SpacetracerSourceNonPhysical : MonoBehaviour
@@ -14,22 +13,25 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
     float[] monoUnfiltered;
     float[] leftFiltered;
     float[] rightFiltered;
-    float[] spilloverLeft;
-    float[] spilloverRight;
-    CircularBuffer<float> history;
+    float[] accumulatorLeft;
+    float[] accumulatorRight;
+    int chunkLength;
 
     private void Awake()
     {
         audioSource = GetComponent<AudioSource>();
         audioSource.spatialBlend = 0;
-        int bufferSize;
-        AudioSettings.GetDSPBufferSize(out bufferSize, out _);
-        monoUnfiltered = new float[bufferSize];
-        leftFiltered = new float[bufferSize];
-        rightFiltered = new float[bufferSize];
-        spilloverLeft = new float[SpacetracerListener.Instance.HrtfData.MaxIrLength - 1];
-        spilloverRight = new float[SpacetracerListener.Instance.HrtfData.MaxIrLength - 1];
-        history = new CircularBuffer<float>();
+        AudioSettings.GetDSPBufferSize(out chunkLength, out _);
+        monoUnfiltered = new float[chunkLength];
+        leftFiltered = new float[chunkLength];
+        rightFiltered = new float[chunkLength];
+        int accLen = (
+            chunkLength +
+            SpacetracerListener.Instance.HrtfData.MaxIrLength - 1 +
+            Mathf.CeilToInt(SpacetracerListener.Instance.HrtfData.MaxDelay)
+        ); 
+        accumulatorLeft = new float[accLen];
+        accumulatorRight = new float[accLen];
     }
 
     private void Update()
@@ -50,51 +52,55 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
         switch(SpacetracerListener.Instance.RenderingMethod)
         {
             case SpacetracerRenderingMethod.HeadphonesBinaural:
-                {
-                    if(channels != 2)
-                    {
-                        Debug.LogError("HeadphonesBinaural rendering requires 2 channels.");
-                        return;
-                    }
-                    HrtfMeasurement measurement = SpacetracerListener.Instance.HrtfData.GetMeasurementForDirection(localDirection);
-
-                    for(int i = 0; i < data.Length / channels; i++)
-                    {
-                        // process mono signal as average of L and R
-                        monoUnfiltered[i] = 0.5f * (data[i * channels] + data[i * channels + 1]);
-                        
-                        // Apply inverse linear rolloff
-                        // this is NOT inverse square, since we are dealing with amplitude, not intensity
-                        float distance = localDirection.magnitude;
-                        float gain = 1.0f / Mathf.Max(distance, SpacetracerListener.Instance.MinListenerDistance);
-                        monoUnfiltered[i] *= gain;
-                    }
-
-                    leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
-                    rightFiltered = measurement.ConvolveRight(monoUnfiltered);
-                    
-                    // OnAudioFilterRead expects data[] to be written back to
-                    for(int i = 0; i < leftFiltered.Length; i++)
-                    {
-                        if(i < data.Length / channels)
-                        {
-                            data[i * channels] = leftFiltered[i];
-                            data[i * channels + 1] = rightFiltered[i];
-                            if(i < spilloverLeft.Length)
-                            {
-                                data[i * channels] += spilloverLeft[i];
-                                data[i * channels + 1] += spilloverRight[i];
-                                spilloverLeft[i] = 0.0f;
-                                spilloverRight[i] = 0.0f;
-                            }
-                        } else
-                        {
-                            spilloverLeft[i - data.Length / channels] = leftFiltered[i];
-                            spilloverRight[i - data.Length / channels] = rightFiltered[i];
-                        }
-                    }
-                    break;
-                }
+                OnAudioFilterReadBinauralHeadphones(data, channels);
+                break;
+            default:
+                Debug.LogError("Unsupported rendering method");
+                break;
         }
+    }
+
+    private void OnAudioFilterReadBinauralHeadphones(float[] data, int channels)
+    {
+        if(channels != 2)
+        {
+            Debug.LogError("HeadphonesBinaural rendering requires 2 channels.");
+            return;
+        }
+        HrtfMeasurement measurement = SpacetracerListener.Instance.HrtfData.GetMeasurementForDirection(localDirection);
+
+        for(int i = 0; i < data.Length / channels; i++)
+        {
+            // process mono signal as average of L and R
+            monoUnfiltered[i] = 0.5f * (data[i * channels] + data[i * channels + 1]);
+            
+            // Apply inverse linear rolloff
+            // this is NOT inverse square, since we are dealing with amplitude, not intensity
+            float distance = localDirection.magnitude;
+            float gain = 1.0f / Mathf.Max(distance, SpacetracerListener.Instance.MinListenerDistance);
+            monoUnfiltered[i] *= gain;
+        }
+
+        leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
+        rightFiltered = measurement.ConvolveRight(monoUnfiltered);
+
+        for(int i = 0; i < leftFiltered.Length; i++)
+        {
+            accumulatorLeft[i + Mathf.RoundToInt(measurement.DelayLeft)] += leftFiltered[i];
+            accumulatorRight[i + Mathf.RoundToInt(measurement.DelayRight)] += rightFiltered[i];
+        }
+        
+        for(int i = 0; i < chunkLength; i++)
+        {
+            data[i * channels] = accumulatorLeft[i];
+            data[i * channels + 1] = accumulatorRight[i];
+        }
+
+        // shift buffer left (we should prob be using a ring buffer but whatevs)
+        int remaining = accumulatorLeft.Length - chunkLength;
+        System.Array.Copy(accumulatorLeft, chunkLength, accumulatorLeft, 0, remaining);
+        System.Array.Clear(accumulatorLeft, remaining, chunkLength);
+        System.Array.Copy(accumulatorRight, chunkLength, accumulatorRight, 0, remaining);
+        System.Array.Clear(accumulatorRight, remaining, chunkLength);
     }
 }

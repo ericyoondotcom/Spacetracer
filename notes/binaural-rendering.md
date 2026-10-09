@@ -19,4 +19,4 @@ We convolve the current audio chunk with the HRTF-defined filter. Note that this
 
 Some HRTFs bake interaural delay into the IR data, others give an additional Delay field. Others will do neither and expect us to calculate our own delay heuristic using Woodsworth model of the head, but we'll ignore this case as it's rare.
 
-We need to keep a ring buffer of past samples and simply "look behind" n samples according to delay.
+To add delay, we simply write our filtered output _d_ samples ahead in a buffer. (This probably should be a ring buffer, but I'm too lazy...)

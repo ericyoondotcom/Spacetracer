@@ -13,7 +13,10 @@ public class HrtfData : ScriptableObject
     [SerializeField]
     HrtfMeasurement[] measurements;
     
+    [field: SerializeField]
     public int MaxIrLength { get; private set; }
+    [field: SerializeField]
+    public float MaxDelay { get; private set; }
 
     public void Initialize(int sampleRate, string databaseName, string listenerName, string title, HrtfMeasurement[] measurements)
     {
@@ -26,6 +29,7 @@ public class HrtfData : ScriptableObject
         for(int i = 0; i < measurements.Length; i++)
         {
             MaxIrLength = Mathf.Max(MaxIrLength, measurements[i].IrLength);
+            MaxDelay = Mathf.Max(MaxDelay, measurements[i].MaxDelay);
         }
     }
 
@@ -55,15 +59,15 @@ public class HrtfMeasurement
     [SerializeField]
     float[] irRight;
     [SerializeField]
-    float[] delayLeft;
+    float delayLeft;
     [SerializeField]
-    float[] delayRight;
+    float delayRight;
     [SerializeField]
     float distance;
     [SerializeField]
     Vector3 direction;
 
-    public HrtfMeasurement(float[] irLeft, float[] irRight, float[] delayLeft, float[] delayRight, float distance, Vector3 direction)
+    public HrtfMeasurement(float[] irLeft, float[] irRight, float delayLeft, float delayRight, float distance, Vector3 direction)
     {
         this.irLeft = irLeft;
         this.irRight = irRight;
@@ -76,6 +80,9 @@ public class HrtfMeasurement
     public float[] ConvolveLeft(float[] input) => AudioUtils.Convolve(input, irLeft);
     public float[] ConvolveRight(float[] input) => AudioUtils.Convolve(input, irRight);
     public int IrLength => Mathf.Max(irLeft.Length, irRight.Length);
+    public float MaxDelay => Mathf.Max(delayLeft, delayRight);
+    public float DelayLeft => delayLeft;
+    public float DelayRight => delayRight;
 
     public Vector3 Direction => direction;
 }

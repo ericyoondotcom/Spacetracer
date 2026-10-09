@@ -66,8 +66,8 @@ class HrtfImporter : ScriptedImporter
                 measurements[i] = new HrtfMeasurement(
                     CopyImpulseResponse(impulseResponses, i, INDEX_LEFT, tapCount),
                     CopyImpulseResponse(impulseResponses, i, INDEX_RIGHT, tapCount),
-                    new[] { (float)delays[delayOffset + INDEX_LEFT] },
-                    new[] { (float)delays[delayOffset + INDEX_RIGHT] },
+                    (float)delays[delayOffset + INDEX_LEFT],
+                    (float)delays[delayOffset + INDEX_RIGHT],
                     sofaPosition.magnitude,
                     SofaToUnityCoordinateConvention(sofaPosition).normalized
                 );
