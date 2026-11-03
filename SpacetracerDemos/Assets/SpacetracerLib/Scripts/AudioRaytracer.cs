@@ -32,18 +32,18 @@ public class AudioRaytracer
         }
 
         // Direct paths
-        // foreach(SpacetracerSourceRaytraced source in sources)
-        // {
-        //     bool hasUnobstructedPath = !Physics.Linecast(listenerTransform.position, source.gameObject.transform.position);
-        //     if(!hasUnobstructedPath) continue;
+        foreach(SpacetracerSourceRaytraced source in sources)
+        {
+            bool hasUnobstructedPath = !Physics.Linecast(listenerTransform.position, source.gameObject.transform.position);
+            if(!hasUnobstructedPath) continue;
 
-        //     AudioRayResult rayResult = new AudioRayResult
-        //     {
-        //         directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
-        //         cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position)
-        //     };
-        //     source.AddRayResult(rayResult);
-        // }
+            AudioRayResult rayResult = new AudioRayResult
+            {
+                directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
+                cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position)
+            };
+            source.AddRayResult(rayResult);
+        }
 
         // Rays
         for(float u = 0; u < 2 * Mathf.PI; u += Mathf.PI / rayResolution)

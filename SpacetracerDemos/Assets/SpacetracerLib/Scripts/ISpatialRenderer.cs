@@ -1,7 +1,8 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public interface ISpatialRenderer
 {
-    void IngestDirectionalChunk(float[] mono, Vector3 localDirection);
-    void QueryBuffer(float[] data, int channels);
+    void SetPaths(List<AudioRayResult> paths);
+    void Render(float[] data, int channels);
 }

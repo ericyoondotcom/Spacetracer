@@ -1,18 +1,21 @@
 public static class AudioUtils
 {
-    public static float[] Convolve(float[] input, float[] filter)
+    public static void Convolve(float[] input, float[] filter, float[] output)
     {
-        int outputLength = input.Length + filter.Length - 1;
-        float[] output = new float[outputLength];
-
-        for (int i = 0; i < input.Length; i++)
+        for(int i = 0; i < input.Length; i++)
         {
-            for (int j = 0; j < filter.Length; j++)
+            for(int j = 0; j < filter.Length; j++)
             {
                 output[i + j] += input[i] * filter[j];
             }
         }
+    }
 
-        return output;
+    public static void AddScaled(float[] source, float gain, float[] destination, int offset)
+    {
+        for(int i = 0; i < source.Length && i + offset < destination.Length; i++)
+        {
+            destination[i + offset] += source[i] * gain;
+        }
     }
 }

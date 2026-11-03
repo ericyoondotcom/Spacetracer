@@ -77,8 +77,8 @@ public class HrtfMeasurement
         this.direction = direction;
     }
 
-    public float[] ConvolveLeft(float[] input) => AudioUtils.Convolve(input, irLeft);
-    public float[] ConvolveRight(float[] input) => AudioUtils.Convolve(input, irRight);
+    public float[] IrLeft => irLeft;
+    public float[] IrRight => irRight;
     public int IrLength => Mathf.Max(irLeft.Length, irRight.Length);
     public float MaxDelay => Mathf.Max(delayLeft, delayRight);
     public float DelayLeft => delayLeft;

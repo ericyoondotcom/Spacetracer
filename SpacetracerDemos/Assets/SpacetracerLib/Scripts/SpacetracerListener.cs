@@ -51,4 +51,16 @@ public class SpacetracerListener : MonoBehaviour
     {
         audioRaytracer.RunRaytrace(transform);
     }
+
+    public ISpatialRenderer CreateSpatialRenderer(int chunkLength)
+    {
+        switch(renderingMethod)
+        {
+            case SpacetracerRenderingMethod.HeadphonesBinaural:
+                return new BinauralHeadphonesRenderer(chunkLength);
+            default:
+                Debug.LogError("Unsupported rendering method");
+                return null;
+        }
+    }
 }

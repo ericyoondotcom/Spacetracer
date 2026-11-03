@@ -1,78 +1,79 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class BinauralHeadphonesRenderer : ISpatialRenderer
 {
-    float[] leftFiltered;
-    float[] rightFiltered;
+    class StereoIr
+    {
+        public float[] left;
+        public float[] right;
+    }
+
+    volatile StereoIr latestIr;
+    float[] mono;
     float[] accumulatorLeft;
     float[] accumulatorRight;
     int chunkLength;
+    int irLength;
 
     public BinauralHeadphonesRenderer(int chunkLength)
     {
-        SpacetracerListener listener = SpacetracerListener.Instance;
-
+        HrtfData hrtf = SpacetracerListener.Instance.HrtfData;
         this.chunkLength = chunkLength;
-        leftFiltered = new float[chunkLength];
-        rightFiltered = new float[chunkLength];
-        int accLen = (
-            chunkLength +
-            listener.HrtfData.MaxIrLength - 1 +
-            Mathf.CeilToInt(listener.HrtfData.MaxDelay)
-        );
-        accumulatorLeft = new float[accLen];
-        accumulatorRight = new float[accLen];
+        irLength = hrtf.MaxIrLength + Mathf.CeilToInt(hrtf.MaxDelay);
+        mono = new float[chunkLength];
+        accumulatorLeft = new float[chunkLength + irLength - 1];
+        accumulatorRight = new float[chunkLength + irLength - 1];
     }
 
-    public void IngestDirectionalChunk(float[] monoUnfiltered, Vector3 localDirection)
+    public void SetPaths(List<AudioRayResult> paths)
     {
         SpacetracerListener listener = SpacetracerListener.Instance;
+        StereoIr ir = new StereoIr { left = new float[irLength], right = new float[irLength] };
 
-        HrtfMeasurement measurement = listener.HrtfData.GetMeasurementForDirection(localDirection);
+        foreach(AudioRayResult path in paths)
+        {
+            HrtfMeasurement m = listener.HrtfData.GetMeasurementForDirection(path.directionFromHead);
+            float gain = 1f / Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
+            int delayLeft = listener.useDelay ? Mathf.RoundToInt(m.DelayLeft) : 0;
+            int delayRight = listener.useDelay ? Mathf.RoundToInt(m.DelayRight) : 0;
 
-        if(listener.useHrtf)
-        {
-            leftFiltered = measurement.ConvolveLeft(monoUnfiltered);
-            rightFiltered = measurement.ConvolveRight(monoUnfiltered);
-        } else
-        {
-            // simple volume difference
-            leftFiltered = new float[monoUnfiltered.Length];
-            rightFiltered = new float[monoUnfiltered.Length];
-            for(int i = 0; i < monoUnfiltered.Length; i++)
+            if(listener.useHrtf)
             {
-                float PAN_VS_HRTF_VOLUME = 1.0f;
-                float pan = localDirection.x / Mathf.Max(localDirection.magnitude, listener.MinListenerDistance);
-                leftFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f - pan);
-                rightFiltered[i] = monoUnfiltered[i] * 0.5f * PAN_VS_HRTF_VOLUME * (1.0f + pan);
+                AudioUtils.AddScaled(m.IrLeft, gain, ir.left, delayLeft);
+                AudioUtils.AddScaled(m.IrRight, gain, ir.right, delayRight);
+            }
+            else
+            {
+                float pan = path.directionFromHead.x / Mathf.Max(path.directionFromHead.magnitude, listener.MinListenerDistance);
+                ir.left[delayLeft] += gain * 0.5f * (1f - pan);
+                ir.right[delayRight] += gain * 0.5f * (1f + pan);
             }
         }
 
-
-        for(int i = 0; i < leftFiltered.Length; i++)
-        {
-            float delayLeft = SpacetracerListener.Instance.useDelay ? measurement.DelayLeft : 0.0f;
-            float delayRight = SpacetracerListener.Instance.useDelay ? measurement.DelayRight : 0.0f;
-            accumulatorLeft[i + Mathf.RoundToInt(delayLeft)] += leftFiltered[i];
-            accumulatorRight[i + Mathf.RoundToInt(delayRight)] += rightFiltered[i];
-        }
+        latestIr = ir;
     }
 
-    public void QueryBuffer(float[] data, int channels)
+    public void Render(float[] data, int channels)
     {
-        if(channels != 2)
-        {
-            Debug.LogError("HeadphonesBinaural rendering requires 2 channels.");
-            return;
-        }
+        if(data.Length != chunkLength * channels) return;
+        StereoIr ir = latestIr;
+        if(ir == null || channels != 2) return;
 
         for(int i = 0; i < chunkLength; i++)
         {
-            data[i * channels] = accumulatorLeft[i];
-            data[i * channels + 1] = accumulatorRight[i];
+            mono[i] = 0.5f * (data[i * 2] + data[i * 2 + 1]);
         }
 
-        // shift buffer left (we should prob be using a ring buffer but whatevs)
+        AudioUtils.Convolve(mono, ir.left, accumulatorLeft);
+        AudioUtils.Convolve(mono, ir.right, accumulatorRight);
+
+        for(int i = 0; i < chunkLength; i++)
+        {
+            data[i * 2] = accumulatorLeft[i];
+            data[i * 2 + 1] = accumulatorRight[i];
+        }
+
         int remaining = accumulatorLeft.Length - chunkLength;
         System.Array.Copy(accumulatorLeft, chunkLength, accumulatorLeft, 0, remaining);
         System.Array.Clear(accumulatorLeft, remaining, chunkLength);
