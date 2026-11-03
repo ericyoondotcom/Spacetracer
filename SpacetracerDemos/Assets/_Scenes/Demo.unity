@@ -502,6 +502,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SpacetracerListener
   renderingMethod: 0
   hrtf: {fileID: -8425828054890773769, guid: 8ff4c4f187aac4ae783a72de04f95173, type: 3}
+  maxRaytracerBounces: 3
+  maxRaytracerDistance: 10
+  rayResolution: 5
   useDelay: 1
   useHrtf: 0
   minListenerDistance: 0.1
@@ -2707,13 +2710,13 @@ PrefabInstance:
       addedObject: {fileID: 2144862748}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2144862747}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 2144862749}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2144862751}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2144862752}
     - targetCorrespondingSourceObject: {fileID: -518470674339455465, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1732220509}
@@ -2756,18 +2759,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 126
   m_CollisionDetection: 0
---- !u!114 &2144862747
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2144862739}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 377297fe7e52b44ddbf15ac8a7dc5db5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpacetracerSourceNonPhysical
 --- !u!82 &2144862748
 AudioSource:
   m_ObjectHideFlags: 0
@@ -3008,6 +2999,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DistanceActivatedAudio
   triggerDistance: 3.5
+--- !u!114 &2144862752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2144862739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93261c88a59b04f5fa58db00617a2f49, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpacetracerSourceRaytraced
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

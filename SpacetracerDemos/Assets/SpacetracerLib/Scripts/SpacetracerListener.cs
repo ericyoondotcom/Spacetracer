@@ -31,6 +31,7 @@ public class SpacetracerListener : MonoBehaviour
     public HrtfData HrtfData => hrtf;
     public SpacetracerRenderingMethod RenderingMethod => renderingMethod;
     public float MinListenerDistance => minListenerDistance;
+    public AudioRaytracer AudioRaytracer => audioRaytracer;
 
     private void Awake()
     {
@@ -48,6 +49,6 @@ public class SpacetracerListener : MonoBehaviour
 
     private void Update()
     {
-        audioRaytracer.RunRaytrace();
+        audioRaytracer.RunRaytrace(transform);
     }
 }

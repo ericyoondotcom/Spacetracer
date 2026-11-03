@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 [RequireComponent(typeof(AudioSource))]
 public class SpacetracerSourceRaytraced : MonoBehaviour
@@ -6,8 +7,6 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
     private AudioSource audioSource;
 
     private bool listenerActive = false;
-    // Direction the audio is coming from, *relative to the player's phyiscal head*
-    private Vector3 localDirection;
     private List<AudioRayResult> currentRays;
 
     // Buffers (so we don't have to allocate them in OnAudioFilterRead)
@@ -23,16 +22,17 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
         audioSource.spatialBlend = 0;
     }
 
+    private void OnEnable()
+    {
+        if(SpacetracerListener.Instance == null) return;
+        if(SpacetracerListener.Instance.AudioRaytracer == null) return;
+        SpacetracerListener.Instance.AudioRaytracer.RegisterSource(this);
+    }
+
     private void Update()
     {
         listenerActive = SpacetracerListener.Instance != null;
         if(!listenerActive) return;
-
-        // We can't access scene tree during audio thread,
-        // so we have to copy values to local variables here
-
-        Transform listenerTransform = SpacetracerListener.Instance.transform;
-        localDirection = listenerTransform.InverseTransformDirection(transform.position - listenerTransform.position);
     }
 
     // Data is interleaved like [sample1_channel1, sample1_channel2, sample2_channel1, sample2_channel2, ...]
@@ -50,19 +50,19 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
         }
         if(spatialRenderer == null) return;
 
-        for(int i = 0; i < data.Length / channels; i++)
+        foreach(AudioRayResult ray in currentRays)
         {
-            // process mono signal as average of L and R
-            monoUnfiltered[i] = 0.5f * (data[i * channels] + data[i * channels + 1]);
+            for(int i = 0; i < data.Length / channels; i++)
+            {
+                // process mono signal as average of L and R
+                monoUnfiltered[i] = 0.5f * (data[i * channels] + data[i * channels + 1]);
 
-            // Apply inverse linear rolloff
-            // this is NOT inverse square, since we are dealing with amplitude, not intensity
-            float distance = localDirection.magnitude;
-            float gain = 1.0f / Mathf.Max(distance, listener.MinListenerDistance);
-            monoUnfiltered[i] *= gain;
+                // Apply inverse linear rolloff
+                float gain = 1.0f / Mathf.Max(ray.cumulativeDistance, listener.MinListenerDistance);
+                monoUnfiltered[i] *= gain;
+            }
+            spatialRenderer.IngestDirectionalChunk(monoUnfiltered, ray.directionFromHead);
         }
-
-        spatialRenderer.IngestDirectionalChunk(monoUnfiltered, localDirection);
         spatialRenderer.QueryBuffer(data, channels);
     }
 
@@ -74,6 +74,10 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
     public void AddRayResult(AudioRayResult rayResult)
     {
         currentRays.Add(rayResult);
+    }
+
+    public void OnAllRaysAdded()
+    {
     }
 
     private ISpatialRenderer CreateSpatialRenderer(SpacetracerRenderingMethod renderingMethod)

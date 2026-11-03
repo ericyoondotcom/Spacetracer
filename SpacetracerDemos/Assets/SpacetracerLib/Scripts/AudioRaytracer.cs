@@ -22,7 +22,7 @@ public class AudioRaytracer
         sources.Add(source);
     }
 
-    public void RunRaytrace()
+    public void RunRaytrace(Transform listenerTransform)
     {
         sources.RemoveAll(source => source == null || !source.isActiveAndEnabled);
 
@@ -31,6 +31,21 @@ public class AudioRaytracer
             source.ClearRaySet();
         }
 
+        // Direct paths
+        // foreach(SpacetracerSourceRaytraced source in sources)
+        // {
+        //     bool hasUnobstructedPath = !Physics.Linecast(listenerTransform.position, source.gameObject.transform.position);
+        //     if(!hasUnobstructedPath) continue;
+
+        //     AudioRayResult rayResult = new AudioRayResult
+        //     {
+        //         directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
+        //         cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position)
+        //     };
+        //     source.AddRayResult(rayResult);
+        // }
+
+        // Rays
         for(float u = 0; u < 2 * Mathf.PI; u += Mathf.PI / rayResolution)
         {
             for(float v = 0; v < Mathf.PI; v += Mathf.PI / rayResolution)
@@ -40,52 +55,75 @@ public class AudioRaytracer
                     Mathf.Cos(v),
                     Mathf.Sin(v) * Mathf.Sin(u)
                 );
-                TraceRay(source.transform.position, direction);
+                TraceRay(listenerTransform.transform.position, direction, listenerTransform);
             }
+        }
+
+        foreach(SpacetracerSourceRaytraced source in sources)
+        {
+            source.OnAllRaysAdded();
         }
     }
 
-    private void TraceRay(Vector3 origin, Vector3 initialDirection)
+    private void TraceRay(Vector3 origin, Vector3 initialDirection, Transform listenerTransform)
     {
         Vector3 currentDirection = initialDirection;
         Vector3 currentPosition = origin;
         float cumulativeDistance = 0;
-        float amplitude = 1;
+
+        void ConnectToSoundSources()
+        {
+            // We do a Phong-style direct closed-form lookup to all sources
+            foreach(SpacetracerSourceRaytraced source in sources)
+            {
+                bool hasUnobstructedPath = !Physics.Linecast(currentPosition, source.gameObject.transform.position);
+                if(!hasUnobstructedPath) continue;
+
+                AudioRayResult rayResult = new AudioRayResult
+                {
+                    directionFromHead = listenerTransform.InverseTransformDirection(initialDirection),
+                    cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position)
+                };
+                source.AddRayResult(rayResult);
+            }
+        }
 
         for(int bounce = 0; bounce < maxBounces; bounce++)
         {
-            bool didHit = Physics.Raycast(currentPosition, currentDirection, out RaycastHit hitInfo, maxDistance);
+            bool didHit = Physics.Raycast(currentPosition, currentDirection, out RaycastHit hitInfo, maxDistance - cumulativeDistance);
             if(!didHit) return;
 
-            float random = Random.Range(0f, 1f);
             // TODO: replace these numbers with material properties
-            if(random < 0.3f || bounce == maxBounces - 1)
-            {
-                // Refract (analogous to doing Phong lookup in graphics raytracing)
-                foreach(SpacetracerSourceRaytraced source in sources)
-                {
-                    AudioRayResult rayResult = new AudioRayResult
-                    {
-                        directionFromHead = initialDirection,
-                        amplitude = amplitude,
-                        cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position)
-                    };
-                    source.AddRayResult(rayResult);
-                }
-                return;
-            }
-            else if(random < 0.8f)
+            float reflectionProb = 0.4f;
+            float scatterProb = 0.4f;
+            float absorbProb = 0.2f;
+            float transmitProb = 0.1f;
+
+            float random = Random.Range(0f, reflectionProb + scatterProb + absorbProb + transmitProb);
+            Debug.Log(random);
+            if(random < reflectionProb)
             {
                 // Reflect
                 currentDirection = Vector3.Reflect(currentDirection, hitInfo.normal);
                 cumulativeDistance += Vector3.Distance(currentPosition, hitInfo.point);
-                currentPosition = hitInfo.point;
+                currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
             }
-            else if(random < 0.9f)
+            else if(random < reflectionProb + scatterProb)
+            {
+                // Scatter
+                currentDirection = (hitInfo.normal + Random.onUnitSphere).normalized;
+                cumulativeDistance += Vector3.Distance(currentPosition, hitInfo.point);
+                currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
+
+                ConnectToSoundSources();
+            }
+            else if(random < reflectionProb + scatterProb + transmitProb)
             {
                 // Transmit
+                
                 // apparently most audio engines assume no transmittance?
                 // TODO devise a way to pop out the other side of this gameobject, or otherwise ignore it
+                return;
             }
             else
             {
@@ -99,6 +137,5 @@ public class AudioRaytracer
 public struct AudioRayResult
 {
     public Vector3 directionFromHead;
-    public float amplitude;
     public float cumulativeDistance;
 }
