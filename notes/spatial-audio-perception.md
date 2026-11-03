@@ -4,3 +4,4 @@ Interaural time differences (ITDs) and interaural intensity differences (IIDs) a
 
 Binaural rendering to headphones can cause a *cone of confusion* between front/back because the listener can't swivel their head to get larger ITD/IID differences. This shouldn't be a problem once we start building in VR.
 
+Sources: [Immersive Sound (Roginska)](https://articles.library.yale.edu/discovery/openurl?institution=01YALE_INST&vid=01YALE_INST:01YALE_INST&rft.mms_id=991010652756608651&u.ignore_date_coverage=true)

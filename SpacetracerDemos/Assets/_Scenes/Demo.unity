@@ -503,7 +503,7 @@ MonoBehaviour:
   renderingMethod: 0
   hrtf: {fileID: -8425828054890773769, guid: 8ff4c4f187aac4ae783a72de04f95173, type: 3}
   useDelay: 1
-  useHrtf: 1
+  useHrtf: 0
   minListenerDistance: 0.1
 --- !u!114 &180118439
 MonoBehaviour:
@@ -612,6 +612,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 81c4030709ca94fb68ee254fdb64851c, type: 3}
       propertyPath: m_Name
       value: scissors
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 81c4030709ca94fb68ee254fdb64851c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -944,6 +948,10 @@ PrefabInstance:
     - target: {fileID: 161238, guid: a346c7be19d41f44fb911c9043372213, type: 3}
       propertyPath: m_Name
       value: Penguin
+      objectReference: {fileID: 0}
+    - target: {fileID: 161238, guid: a346c7be19d41f44fb911c9043372213, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 435756, guid: a346c7be19d41f44fb911c9043372213, type: 3}
       propertyPath: m_LocalScale.x
@@ -2401,7 +2409,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.06
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2409,7 +2417,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.011
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d4c7a6ab3e32d47659d2186d70e8e8fd, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2746,7 +2754,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 0
+  m_Constraints: 126
   m_CollisionDetection: 0
 --- !u!114 &2144862747
 MonoBehaviour:
