@@ -40,12 +40,14 @@ public class AudioRaytracer
             AudioRayResult rayResult = new AudioRayResult
             {
                 directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
-                cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position)
+                cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position),
+                amplitudeModifier = SpacetracerListener.Instance.DirectPathAmplitudeModifier
             };
             source.AddRayResult(rayResult);
         }
 
         // Rays
+        int numRays = rayResolution * rayResolution;
         for(float u = 0; u < 2 * Mathf.PI; u += Mathf.PI / rayResolution)
         {
             for(float v = 0; v < Mathf.PI; v += Mathf.PI / rayResolution)
@@ -55,7 +57,7 @@ public class AudioRaytracer
                     Mathf.Cos(v),
                     Mathf.Sin(v) * Mathf.Sin(u)
                 );
-                TraceRay(listenerTransform.transform.position, direction, listenerTransform);
+                TraceRay(listenerTransform.transform.position, direction, listenerTransform, numRays);
             }
         }
 
@@ -65,7 +67,7 @@ public class AudioRaytracer
         }
     }
 
-    private void TraceRay(Vector3 origin, Vector3 initialDirection, Transform listenerTransform)
+    private void TraceRay(Vector3 origin, Vector3 initialDirection, Transform listenerTransform, int numRays)
     {
         Vector3 currentDirection = initialDirection;
         Vector3 currentPosition = origin;
@@ -82,7 +84,8 @@ public class AudioRaytracer
                 AudioRayResult rayResult = new AudioRayResult
                 {
                     directionFromHead = listenerTransform.InverseTransformDirection(initialDirection),
-                    cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position)
+                    cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position),
+                    amplitudeModifier = SpacetracerListener.Instance.RayAmplitudeModifier / numRays
                 };
                 source.AddRayResult(rayResult);
             }
@@ -94,10 +97,10 @@ public class AudioRaytracer
             if(!didHit) return;
 
             // TODO: replace these numbers with material properties
-            float reflectionProb = 0.4f;
-            float scatterProb = 0.4f;
-            float absorbProb = 0.2f;
-            float transmitProb = 0.1f;
+            float reflectionProb = 1f;
+            float scatterProb = 2f;
+            float absorbProb = 5f;
+            float transmitProb = 0f;
 
             float random = Random.Range(0f, reflectionProb + scatterProb + absorbProb + transmitProb);
             Debug.Log(random);
@@ -138,4 +141,5 @@ public struct AudioRayResult
 {
     public Vector3 directionFromHead;
     public float cumulativeDistance;
+    public float amplitudeModifier; // should NOT take into account distance rolloff
 }

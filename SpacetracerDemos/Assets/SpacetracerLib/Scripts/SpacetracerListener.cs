@@ -16,6 +16,10 @@ public class SpacetracerListener : MonoBehaviour
     float maxRaytracerDistance = 10f;
     [SerializeField]
     int rayResolution = 20;
+    [SerializeField]
+    float rayAmplitudeModifier = 5f;
+    [SerializeField]
+    float directPathAmplitudeModifier = 0.5f;
 
     public bool useDelay = true;
     public bool useHrtf = true;
@@ -31,6 +35,8 @@ public class SpacetracerListener : MonoBehaviour
     public HrtfData HrtfData => hrtf;
     public SpacetracerRenderingMethod RenderingMethod => renderingMethod;
     public float MinListenerDistance => minListenerDistance;
+    public float RayAmplitudeModifier => rayAmplitudeModifier;
+    public float DirectPathAmplitudeModifier => directPathAmplitudeModifier;
     public AudioRaytracer AudioRaytracer => audioRaytracer;
 
     private void Awake()

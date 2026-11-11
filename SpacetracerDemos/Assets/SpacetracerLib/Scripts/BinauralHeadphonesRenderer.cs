@@ -34,7 +34,8 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         foreach(AudioRayResult path in paths)
         {
             HrtfMeasurement m = listener.HrtfData.GetMeasurementForDirection(path.directionFromHead);
-            float gain = 1f / Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
+            float gain = path.amplitudeModifier;
+            gain /= Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
             int delayLeft = listener.useDelay ? Mathf.RoundToInt(m.DelayLeft) : 0;
             int delayRight = listener.useDelay ? Mathf.RoundToInt(m.DelayRight) : 0;
 
