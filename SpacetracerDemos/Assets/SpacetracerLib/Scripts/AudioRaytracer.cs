@@ -3,17 +3,22 @@ using System.Collections.Generic;
 
 public class AudioRaytracer
 {
+    private const float SurfaceOffset = 0.001f;
+
     private int maxBounces;
     private float maxDistance;
     private int rayResolution;
+    private SpacetracerMaterial defaultMaterial;
+    private RaycastHit[] occluderHits = new RaycastHit[16];
 
     public List<SpacetracerSourceRaytraced> sources;
 
-    public AudioRaytracer(int maxBounces, float maxDistance, int rayResolution)
+    public AudioRaytracer(int maxBounces, float maxDistance, int rayResolution, SpacetracerMaterial defaultMaterial)
     {
         this.maxBounces = maxBounces;
         this.maxDistance = maxDistance;
         this.rayResolution = rayResolution;
+        this.defaultMaterial = defaultMaterial;
         sources = new List<SpacetracerSourceRaytraced>();
     }
 
@@ -34,14 +39,13 @@ public class AudioRaytracer
         // Direct paths
         foreach(SpacetracerSourceRaytraced source in sources)
         {
-            bool hasUnobstructedPath = !Physics.Linecast(listenerTransform.position, source.gameObject.transform.position);
-            if(!hasUnobstructedPath) continue;
+            if(!TryGetTransmission(listenerTransform.position, source.gameObject.transform.position, out BandGains transmission)) continue;
 
             AudioRayResult rayResult = new AudioRayResult
             {
                 directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
                 cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position),
-                amplitudeModifier = SpacetracerListener.Instance.DirectPathAmplitudeModifier,
+                amplitudeModifier = transmission * SpacetracerListener.Instance.DirectPathAmplitudeModifier,
                 isDirect = true
             };
             source.AddRayResult(rayResult);
@@ -74,45 +78,94 @@ public class AudioRaytracer
         Vector3 currentPosition = origin;
         float cumulativeDistance = 0;
 
-        void ConnectToSoundSources(float pathEnergy)
+        void ConnectToSoundSources(Vector3 position, BandGains pathEnergy)
         {
             // We do a Phong-style direct closed-form lookup to all sources
             foreach(SpacetracerSourceRaytraced source in sources)
             {
-                bool hasUnobstructedPath = !Physics.Linecast(currentPosition, source.gameObject.transform.position);
-                if(!hasUnobstructedPath) continue;
+                if(!TryGetTransmission(position, source.gameObject.transform.position, out BandGains transmission)) continue;
 
                 AudioRayResult rayResult = new AudioRayResult
                 {
                     directionFromHead = listenerTransform.InverseTransformDirection(initialDirection),
-                    cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position),
-                    amplitudeModifier = pathEnergy * SpacetracerListener.Instance.RayAmplitudeModifier / numRays
+                    cumulativeDistance = cumulativeDistance + Vector3.Distance(position, source.gameObject.transform.position),
+                    amplitudeModifier = pathEnergy * transmission * (SpacetracerListener.Instance.RayAmplitudeModifier / numRays)
                 };
                 source.AddRayResult(rayResult);
             }
         }
 
-        float energy = 1f;
+        BandGains energy = BandGains.One;
 
         for(int bounce = 0; bounce < maxBounces; bounce++)
         {
             bool didHit = Physics.Raycast(currentPosition, currentDirection, out RaycastHit hitInfo, maxDistance - cumulativeDistance);
             if(!didHit) return;
 
-            // TODO: replace these numbers with material properties
-            float absorption = 0.625f;
-            float scattering = 2f / 3f;
-
             cumulativeDistance += hitInfo.distance;
-            currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
-            energy *= 1f - absorption;
+            SpacetracerMaterial material = GetMaterial(hitInfo.collider);
+            BandGains transmitted = energy * material.TransmissionGains;
+            BandGains scattered = energy * material.ScatterGains;
+            BandGains reflected = energy * material.ReflectionGains;
+            Vector3 frontPosition = hitInfo.point + hitInfo.normal * SurfaceOffset;
 
-            ConnectToSoundSources(energy * scattering);
+            float transmittedTotal = transmitted.Sum();
+            float scatteredTotal = scattered.Sum();
+            float reflectedTotal = reflected.Sum();
+            float total = transmittedTotal + scatteredTotal + reflectedTotal;
+            if(total <= 0f) return;
 
-            currentDirection = Random.value < scattering
-                ? (hitInfo.normal + Random.onUnitSphere).normalized
-                : Vector3.Reflect(currentDirection, hitInfo.normal);
+            if(scatteredTotal > 0f)
+            {
+                ConnectToSoundSources(frontPosition, scattered);
+            }
+
+            float pick = Random.value * total;
+            if(reflectedTotal > 0f && pick >= transmittedTotal + scatteredTotal)
+            {
+                energy = reflected * (total / reflectedTotal);
+                currentPosition = frontPosition;
+                currentDirection = Vector3.Reflect(currentDirection, hitInfo.normal);
+            }
+            else if(scatteredTotal > 0f && pick >= transmittedTotal)
+            {
+                energy = scattered * (total / scatteredTotal);
+                currentPosition = frontPosition;
+                currentDirection = (hitInfo.normal + Random.onUnitSphere).normalized;
+            }
+            else
+            {
+                energy = transmitted * (total / transmittedTotal);
+                currentPosition = hitInfo.point - hitInfo.normal * SurfaceOffset;
+            }
         }
+    }
+
+    private bool TryGetTransmission(Vector3 from, Vector3 to, out BandGains transmission)
+    {
+        transmission = BandGains.One;
+        if(!Physics.Linecast(from, to, out RaycastHit firstHit)) return true;
+        if(!GetMaterial(firstHit.collider).IsTransmissive) return false;
+
+        Vector3 offset = to - from;
+        float distance = offset.magnitude;
+        int hitCount = Physics.RaycastNonAlloc(from, offset / distance, occluderHits, distance);
+        for(int i = 0; i < hitCount; i++)
+        {
+            SpacetracerMaterial material = GetMaterial(occluderHits[i].collider);
+            if(!material.IsTransmissive) return false;
+            transmission = transmission * material.TransmissionGains;
+        }
+        return true;
+    }
+
+    private SpacetracerMaterial GetMaterial(Collider collider)
+    {
+        if(collider.TryGetComponent(out SpacetracerSurface surface) && surface.Material != null)
+        {
+            return surface.Material;
+        }
+        return defaultMaterial;
     }
 }
 
@@ -120,6 +173,6 @@ public struct AudioRayResult
 {
     public Vector3 directionFromHead;
     public float cumulativeDistance;
-    public float amplitudeModifier; // should NOT take into account distance rolloff
+    public BandGains amplitudeModifier; // should NOT take into account distance rolloff
     public bool isDirect;
 }

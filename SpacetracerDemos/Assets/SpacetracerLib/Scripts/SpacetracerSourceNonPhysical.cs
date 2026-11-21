@@ -32,7 +32,9 @@ public class SpacetracerSourceNonPhysical : MonoBehaviour
         directPath.Add(new AudioRayResult
         {
             directionFromHead = localDirection,
-            cumulativeDistance = localDirection.magnitude
+            cumulativeDistance = localDirection.magnitude,
+            amplitudeModifier = BandGains.One,
+            isDirect = true
         });
         spatialRenderer.SetPaths(directPath);
     }

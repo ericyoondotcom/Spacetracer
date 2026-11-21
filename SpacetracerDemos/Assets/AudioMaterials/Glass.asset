@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 331d54dc200f44823a2283da89368636, type: 3}
+  m_Name: Glass
+  m_EditorClassIdentifier: 
+  band125Hz:
+    absorption: 0.023
+    transmission: 0.058
+    scattering: 0.02
+  band250Hz:
+    absorption: 0.026
+    transmission: 0.015
+    scattering: 0.03
+  band500Hz:
+    absorption: 0.026
+    transmission: 0.0037
+    scattering: 0.05
+  band1000Hz:
+    absorption: 0.029
+    transmission: 0.0009
+    scattering: 0.05
+  band2000Hz:
+    absorption: 0.020
+    transmission: 0.0002
+    scattering: 0.05
+  band4000Hz:
+    absorption: 0.020
+    transmission: 0.00006
+    scattering: 0.05

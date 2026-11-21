@@ -23,6 +23,9 @@ public class SpacetracerListener : MonoBehaviour
     [SerializeField]
     [Range(0.01f, 1f)]
     float irSmoothing = 0.15f;
+    [SerializeField]
+    [Tooltip("Used for any collider without a SpacetracerSurface")]
+    SpacetracerMaterial defaultMaterial;
 
     public bool useDelay = true;
     public bool useHrtf = true;
@@ -54,7 +57,11 @@ public class SpacetracerListener : MonoBehaviour
         Instance = this;
 
         audioListener = GetComponent<AudioListener>();
-        audioRaytracer = new AudioRaytracer(maxRaytracerBounces, maxRaytracerDistance, rayResolution);
+        if(defaultMaterial == null)
+        {
+            defaultMaterial = ScriptableObject.CreateInstance<SpacetracerMaterial>();
+        }
+        audioRaytracer = new AudioRaytracer(maxRaytracerBounces, maxRaytracerDistance, rayResolution, defaultMaterial);
     }
 
     private void Update()

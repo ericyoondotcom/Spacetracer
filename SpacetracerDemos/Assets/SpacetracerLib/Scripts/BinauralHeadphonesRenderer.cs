@@ -3,20 +3,22 @@ using UnityEngine;
 
 public class BinauralHeadphonesRenderer : ISpatialRenderer
 {
-    class StereoIr
+    class BandIrs
     {
-        public float[] left;
-        public float[] right;
+        public float[][] left;
+        public float[][] right;
     }
 
-    volatile StereoIr latestIr;
+    volatile BandIrs latestIrs;
+    BandSplitter bandSplitter;
     float[] mono;
+    float[][] bandSignals;
     float[] accumulatorLeft;
     float[] accumulatorRight;
-    float[] reflectionsLeft;
-    float[] reflectionsRight;
-    float[] smoothedReflectionsLeft;
-    float[] smoothedReflectionsRight;
+    float[][] reflectionsLeft;
+    float[][] reflectionsRight;
+    float[][] smoothedReflectionsLeft;
+    float[][] smoothedReflectionsRight;
     int chunkLength;
     int irLength;
 
@@ -25,26 +27,41 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         HrtfData hrtf = SpacetracerListener.Instance.HrtfData;
         this.chunkLength = chunkLength;
         irLength = hrtf.MaxIrLength + Mathf.CeilToInt(hrtf.MaxDelay);
+        bandSplitter = new BandSplitter(AudioSettings.outputSampleRate);
         mono = new float[chunkLength];
+        bandSignals = CreateBandArrays(chunkLength);
         accumulatorLeft = new float[chunkLength + irLength - 1];
         accumulatorRight = new float[chunkLength + irLength - 1];
-        reflectionsLeft = new float[irLength];
-        reflectionsRight = new float[irLength];
-        smoothedReflectionsLeft = new float[irLength];
-        smoothedReflectionsRight = new float[irLength];
+        reflectionsLeft = CreateBandArrays(irLength);
+        reflectionsRight = CreateBandArrays(irLength);
+        smoothedReflectionsLeft = CreateBandArrays(irLength);
+        smoothedReflectionsRight = CreateBandArrays(irLength);
+    }
+
+    static float[][] CreateBandArrays(int length)
+    {
+        float[][] arrays = new float[AcousticBands.Count][];
+        for(int b = 0; b < AcousticBands.Count; b++)
+        {
+            arrays[b] = new float[length];
+        }
+        return arrays;
     }
 
     public void SetPaths(List<AudioRayResult> paths)
     {
-        StereoIr ir = new StereoIr { left = new float[irLength], right = new float[irLength] };
-        System.Array.Clear(reflectionsLeft, 0, irLength);
-        System.Array.Clear(reflectionsRight, 0, irLength);
+        BandIrs irs = new BandIrs { left = CreateBandArrays(irLength), right = CreateBandArrays(irLength) };
+        for(int b = 0; b < AcousticBands.Count; b++)
+        {
+            System.Array.Clear(reflectionsLeft[b], 0, irLength);
+            System.Array.Clear(reflectionsRight[b], 0, irLength);
+        }
 
         foreach(AudioRayResult path in paths)
         {
             if(path.isDirect)
             {
-                AddPath(path, ir.left, ir.right);
+                AddPath(path, irs.left, irs.right);
             }
             else
             {
@@ -53,52 +70,65 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         }
 
         float smoothing = SpacetracerListener.Instance.IrSmoothing;
-        for(int i = 0; i < irLength; i++)
+        for(int b = 0; b < AcousticBands.Count; b++)
         {
-            smoothedReflectionsLeft[i] = Mathf.Lerp(smoothedReflectionsLeft[i], reflectionsLeft[i], smoothing);
-            smoothedReflectionsRight[i] = Mathf.Lerp(smoothedReflectionsRight[i], reflectionsRight[i], smoothing);
-            ir.left[i] += smoothedReflectionsLeft[i];
-            ir.right[i] += smoothedReflectionsRight[i];
+            for(int i = 0; i < irLength; i++)
+            {
+                smoothedReflectionsLeft[b][i] = Mathf.Lerp(smoothedReflectionsLeft[b][i], reflectionsLeft[b][i], smoothing);
+                smoothedReflectionsRight[b][i] = Mathf.Lerp(smoothedReflectionsRight[b][i], reflectionsRight[b][i], smoothing);
+                irs.left[b][i] += smoothedReflectionsLeft[b][i];
+                irs.right[b][i] += smoothedReflectionsRight[b][i];
+            }
         }
 
-        latestIr = ir;
+        latestIrs = irs;
     }
 
-    void AddPath(AudioRayResult path, float[] left, float[] right)
+    void AddPath(AudioRayResult path, float[][] left, float[][] right)
     {
         SpacetracerListener listener = SpacetracerListener.Instance;
         HrtfMeasurement m = listener.HrtfData.GetMeasurementForDirection(path.directionFromHead);
-        float gain = path.amplitudeModifier;
-        gain /= Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
+        float distanceGain = 1f / Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
         int delayLeft = listener.useDelay ? Mathf.RoundToInt(m.DelayLeft) : 0;
         int delayRight = listener.useDelay ? Mathf.RoundToInt(m.DelayRight) : 0;
+        float pan = path.directionFromHead.x / Mathf.Max(path.directionFromHead.magnitude, listener.MinListenerDistance);
 
-        if(listener.useHrtf)
+        for(int b = 0; b < AcousticBands.Count; b++)
         {
-            AudioUtils.AddScaled(m.IrLeft, gain, left, delayLeft);
-            AudioUtils.AddScaled(m.IrRight, gain, right, delayRight);
-        }
-        else
-        {
-            float pan = path.directionFromHead.x / Mathf.Max(path.directionFromHead.magnitude, listener.MinListenerDistance);
-            left[delayLeft] += gain * 0.5f * (1f - pan);
-            right[delayRight] += gain * 0.5f * (1f + pan);
+            float gain = path.amplitudeModifier[b] * distanceGain;
+            if(gain == 0f) continue;
+
+            if(listener.useHrtf)
+            {
+                AudioUtils.AddScaled(m.IrLeft, gain, left[b], delayLeft);
+                AudioUtils.AddScaled(m.IrRight, gain, right[b], delayRight);
+            }
+            else
+            {
+                left[b][delayLeft] += gain * 0.5f * (1f - pan);
+                right[b][delayRight] += gain * 0.5f * (1f + pan);
+            }
         }
     }
 
     public void Render(float[] data, int channels)
     {
         if(data.Length != chunkLength * channels) return;
-        StereoIr ir = latestIr;
-        if(ir == null || channels != 2) return;
+        BandIrs irs = latestIrs;
+        if(irs == null || channels != 2) return;
 
         for(int i = 0; i < chunkLength; i++)
         {
             mono[i] = 0.5f * (data[i * 2] + data[i * 2 + 1]);
         }
 
-        AudioUtils.Convolve(mono, ir.left, accumulatorLeft);
-        AudioUtils.Convolve(mono, ir.right, accumulatorRight);
+        bandSplitter.Process(mono, bandSignals);
+
+        for(int b = 0; b < AcousticBands.Count; b++)
+        {
+            AudioUtils.Convolve(bandSignals[b], irs.left[b], accumulatorLeft);
+            AudioUtils.Convolve(bandSignals[b], irs.right[b], accumulatorRight);
+        }
 
         for(int i = 0; i < chunkLength; i++)
         {

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 331d54dc200f44823a2283da89368636, type: 3}
+  m_Name: Carpet
+  m_EditorClassIdentifier: 
+  band125Hz:
+    absorption: 0.08
+    transmission: 0.1
+    scattering: 0.1
+  band250Hz:
+    absorption: 0.08
+    transmission: 0.1
+    scattering: 0.1
+  band500Hz:
+    absorption: 0.3
+    transmission: 0.1
+    scattering: 0.15
+  band1000Hz:
+    absorption: 0.6
+    transmission: 0.05
+    scattering: 0.2
+  band2000Hz:
+    absorption: 0.75
+    transmission: 0.05
+    scattering: 0.25
+  band4000Hz:
+    absorption: 0.8
+    transmission: 0.05
+    scattering: 0.3

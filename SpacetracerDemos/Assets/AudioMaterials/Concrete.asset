@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 331d54dc200f44823a2283da89368636, type: 3}
+  m_Name: Concrete
+  m_EditorClassIdentifier: 
+  band125Hz:
+    absorption: 0.02
+    transmission: 0
+    scattering: 0.05
+  band250Hz:
+    absorption: 0.03
+    transmission: 0
+    scattering: 0.07
+  band500Hz:
+    absorption: 0.03
+    transmission: 0
+    scattering: 0.10
+  band1000Hz:
+    absorption: 0.03
+    transmission: 0
+    scattering: 0.12
+  band2000Hz:
+    absorption: 0.04
+    transmission: 0
+    scattering: 0.15
+  band4000Hz:
+    absorption: 0.07
+    transmission: 0
+    scattering: 0.20
