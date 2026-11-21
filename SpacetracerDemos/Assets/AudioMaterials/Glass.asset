@@ -14,25 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   band125Hz:
     absorption: 0.023
-    transmission: 0.058
+    transmission: 0.1
     scattering: 0.02
   band250Hz:
     absorption: 0.026
-    transmission: 0.015
+    transmission: 0.1
     scattering: 0.03
   band500Hz:
     absorption: 0.026
-    transmission: 0.0037
+    transmission: 0.05
     scattering: 0.05
   band1000Hz:
     absorption: 0.029
     transmission: 0.0009
     scattering: 0.05
   band2000Hz:
-    absorption: 0.020
+    absorption: 0.02
     transmission: 0.0002
     scattering: 0.05
   band4000Hz:
-    absorption: 0.020
+    absorption: 0.02
     transmission: 0.00006
     scattering: 0.05

@@ -29,6 +29,7 @@ public class SpacetracerListener : MonoBehaviour
 
     public bool useDelay = true;
     public bool useHrtf = true;
+    public bool doRaytracing = true;
 
 
     [SerializeField]

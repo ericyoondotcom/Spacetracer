@@ -12,6 +12,7 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
     }
 
     volatile BandSpectra latestSpectra;
+    BandSpectra previousSpectra;
     BandSplitter bandSplitter;
     float[] mono;
     float[][] bandSignals;
@@ -21,6 +22,10 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
     float[] sumLeftIm;
     float[] sumRightRe;
     float[] sumRightIm;
+    float[] oldLeftRe;
+    float[] oldLeftIm;
+    float[] oldRightRe;
+    float[] oldRightIm;
     float[] accumulatorLeft;
     float[] accumulatorRight;
     float[][] irLeft;
@@ -48,6 +53,10 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         sumLeftIm = new float[fftSize];
         sumRightRe = new float[fftSize];
         sumRightIm = new float[fftSize];
+        oldLeftRe = new float[fftSize];
+        oldLeftIm = new float[fftSize];
+        oldRightRe = new float[fftSize];
+        oldRightIm = new float[fftSize];
         accumulatorLeft = new float[fftSize];
         accumulatorRight = new float[fftSize];
         irLeft = CreateBandArrays(irLength);
@@ -151,7 +160,12 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
     {
         if(data.Length != chunkLength * channels) return;
         BandSpectra spectra = latestSpectra;
-        if(spectra == null || channels != 2) return;
+        if(spectra == null || channels != 2)
+        {
+            System.Array.Clear(data, 0, data.Length);
+            return;
+        }
+        bool crossfade = previousSpectra != null && previousSpectra != spectra;
 
         for(int i = 0; i < chunkLength; i++)
         {
@@ -164,6 +178,13 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         System.Array.Clear(sumLeftIm, 0, fftSize);
         System.Array.Clear(sumRightRe, 0, fftSize);
         System.Array.Clear(sumRightIm, 0, fftSize);
+        if(crossfade)
+        {
+            System.Array.Clear(oldLeftRe, 0, fftSize);
+            System.Array.Clear(oldLeftIm, 0, fftSize);
+            System.Array.Clear(oldRightRe, 0, fftSize);
+            System.Array.Clear(oldRightIm, 0, fftSize);
+        }
 
         for(int b = 0; b < AcousticBands.Count; b++)
         {
@@ -172,29 +193,38 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
             System.Array.Clear(inputIm, 0, fftSize);
             Fft.Transform(inputRe, inputIm, false);
 
-            float[] leftRe = spectra.leftRe[b];
-            float[] leftIm = spectra.leftIm[b];
-            float[] rightRe = spectra.rightRe[b];
-            float[] rightIm = spectra.rightIm[b];
-            for(int k = 0; k < fftSize; k++)
+            MultiplyAccumulate(spectra.leftRe[b], spectra.leftIm[b], sumLeftRe, sumLeftIm);
+            MultiplyAccumulate(spectra.rightRe[b], spectra.rightIm[b], sumRightRe, sumRightIm);
+            if(crossfade)
             {
-                float xRe = inputRe[k];
-                float xIm = inputIm[k];
-                sumLeftRe[k] += xRe * leftRe[k] - xIm * leftIm[k];
-                sumLeftIm[k] += xRe * leftIm[k] + xIm * leftRe[k];
-                sumRightRe[k] += xRe * rightRe[k] - xIm * rightIm[k];
-                sumRightIm[k] += xRe * rightIm[k] + xIm * rightRe[k];
+                MultiplyAccumulate(previousSpectra.leftRe[b], previousSpectra.leftIm[b], oldLeftRe, oldLeftIm);
+                MultiplyAccumulate(previousSpectra.rightRe[b], previousSpectra.rightIm[b], oldRightRe, oldRightIm);
             }
         }
 
         Fft.Transform(sumLeftRe, sumLeftIm, true);
         Fft.Transform(sumRightRe, sumRightIm, true);
+        if(crossfade)
+        {
+            Fft.Transform(oldLeftRe, oldLeftIm, true);
+            Fft.Transform(oldRightRe, oldRightIm, true);
+        }
 
         for(int i = 0; i < fftSize; i++)
         {
-            accumulatorLeft[i] += sumLeftRe[i];
-            accumulatorRight[i] += sumRightRe[i];
+            if(crossfade && i < chunkLength)
+            {
+                float w = (i + 1f) / chunkLength;
+                accumulatorLeft[i] += w * sumLeftRe[i] + (1f - w) * oldLeftRe[i];
+                accumulatorRight[i] += w * sumRightRe[i] + (1f - w) * oldRightRe[i];
+            }
+            else
+            {
+                accumulatorLeft[i] += sumLeftRe[i];
+                accumulatorRight[i] += sumRightRe[i];
+            }
         }
+        previousSpectra = spectra;
 
         for(int i = 0; i < chunkLength; i++)
         {
@@ -207,5 +237,16 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         System.Array.Clear(accumulatorLeft, remaining, chunkLength);
         System.Array.Copy(accumulatorRight, chunkLength, accumulatorRight, 0, remaining);
         System.Array.Clear(accumulatorRight, remaining, chunkLength);
+    }
+
+    void MultiplyAccumulate(float[] hRe, float[] hIm, float[] sumRe, float[] sumIm)
+    {
+        for(int k = 0; k < fftSize; k++)
+        {
+            float xRe = inputRe[k];
+            float xIm = inputIm[k];
+            sumRe[k] += xRe * hRe[k] - xIm * hIm[k];
+            sumIm[k] += xRe * hIm[k] + xIm * hRe[k];
+        }
     }
 }

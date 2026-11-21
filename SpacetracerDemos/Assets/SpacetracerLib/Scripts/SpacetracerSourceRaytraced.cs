@@ -4,6 +4,8 @@ using System.Collections.Generic;
 [RequireComponent(typeof(AudioSource))]
 public class SpacetracerSourceRaytraced : MonoBehaviour
 {
+    [SerializeField, Min(0f)] private float volumeModifier = 1f;
+
     private AudioSource audioSource;
     private List<AudioRayResult> currentRays;
     private ISpatialRenderer spatialRenderer;
@@ -30,7 +32,16 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
 
     private void OnAudioFilterRead(float[] data, int channels)
     {
-        spatialRenderer?.Render(data, channels);
+        if(spatialRenderer == null)
+        {
+            System.Array.Clear(data, 0, data.Length);
+            return;
+        }
+        spatialRenderer.Render(data, channels);
+        for (int i = 0; i < data.Length; i++)
+        {
+            data[i] *= volumeModifier;
+        }
     }
 
     public void ClearRaySet()

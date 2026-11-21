@@ -36,6 +36,12 @@ public class AudioRaytracer
             source.ClearRaySet();
         }
 
+        if(!SpacetracerListener.Instance.doRaytracing)
+        {
+            AddUnoccludedDirectPaths(listenerTransform);
+            return;
+        }
+
         // Direct paths
         foreach(SpacetracerSourceRaytraced source in sources)
         {
@@ -68,6 +74,22 @@ public class AudioRaytracer
 
         foreach(SpacetracerSourceRaytraced source in sources)
         {
+            source.OnAllRaysAdded();
+        }
+    }
+
+    private void AddUnoccludedDirectPaths(Transform listenerTransform)
+    {
+        foreach(SpacetracerSourceRaytraced source in sources)
+        {
+            Vector3 localDirection = listenerTransform.InverseTransformDirection(source.transform.position - listenerTransform.position);
+            source.AddRayResult(new AudioRayResult
+            {
+                directionFromHead = localDirection,
+                cumulativeDistance = localDirection.magnitude,
+                amplitudeModifier = BandGains.One,
+                isDirect = true
+            });
             source.OnAllRaysAdded();
         }
     }
