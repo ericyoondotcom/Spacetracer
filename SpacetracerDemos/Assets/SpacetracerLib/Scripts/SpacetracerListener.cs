@@ -20,6 +20,9 @@ public class SpacetracerListener : MonoBehaviour
     float rayAmplitudeModifier = 5f;
     [SerializeField]
     float directPathAmplitudeModifier = 0.5f;
+    [SerializeField]
+    [Range(0.01f, 1f)]
+    float irSmoothing = 0.15f;
 
     public bool useDelay = true;
     public bool useHrtf = true;
@@ -37,6 +40,7 @@ public class SpacetracerListener : MonoBehaviour
     public float MinListenerDistance => minListenerDistance;
     public float RayAmplitudeModifier => rayAmplitudeModifier;
     public float DirectPathAmplitudeModifier => directPathAmplitudeModifier;
+    public float IrSmoothing => irSmoothing;
     public AudioRaytracer AudioRaytracer => audioRaytracer;
 
     private void Awake()

@@ -13,6 +13,10 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
     float[] mono;
     float[] accumulatorLeft;
     float[] accumulatorRight;
+    float[] reflectionsLeft;
+    float[] reflectionsRight;
+    float[] smoothedReflectionsLeft;
+    float[] smoothedReflectionsRight;
     int chunkLength;
     int irLength;
 
@@ -24,35 +28,62 @@ public class BinauralHeadphonesRenderer : ISpatialRenderer
         mono = new float[chunkLength];
         accumulatorLeft = new float[chunkLength + irLength - 1];
         accumulatorRight = new float[chunkLength + irLength - 1];
+        reflectionsLeft = new float[irLength];
+        reflectionsRight = new float[irLength];
+        smoothedReflectionsLeft = new float[irLength];
+        smoothedReflectionsRight = new float[irLength];
     }
 
     public void SetPaths(List<AudioRayResult> paths)
     {
-        SpacetracerListener listener = SpacetracerListener.Instance;
         StereoIr ir = new StereoIr { left = new float[irLength], right = new float[irLength] };
+        System.Array.Clear(reflectionsLeft, 0, irLength);
+        System.Array.Clear(reflectionsRight, 0, irLength);
 
         foreach(AudioRayResult path in paths)
         {
-            HrtfMeasurement m = listener.HrtfData.GetMeasurementForDirection(path.directionFromHead);
-            float gain = path.amplitudeModifier;
-            gain /= Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
-            int delayLeft = listener.useDelay ? Mathf.RoundToInt(m.DelayLeft) : 0;
-            int delayRight = listener.useDelay ? Mathf.RoundToInt(m.DelayRight) : 0;
-
-            if(listener.useHrtf)
+            if(path.isDirect)
             {
-                AudioUtils.AddScaled(m.IrLeft, gain, ir.left, delayLeft);
-                AudioUtils.AddScaled(m.IrRight, gain, ir.right, delayRight);
+                AddPath(path, ir.left, ir.right);
             }
             else
             {
-                float pan = path.directionFromHead.x / Mathf.Max(path.directionFromHead.magnitude, listener.MinListenerDistance);
-                ir.left[delayLeft] += gain * 0.5f * (1f - pan);
-                ir.right[delayRight] += gain * 0.5f * (1f + pan);
+                AddPath(path, reflectionsLeft, reflectionsRight);
             }
         }
 
+        float smoothing = SpacetracerListener.Instance.IrSmoothing;
+        for(int i = 0; i < irLength; i++)
+        {
+            smoothedReflectionsLeft[i] = Mathf.Lerp(smoothedReflectionsLeft[i], reflectionsLeft[i], smoothing);
+            smoothedReflectionsRight[i] = Mathf.Lerp(smoothedReflectionsRight[i], reflectionsRight[i], smoothing);
+            ir.left[i] += smoothedReflectionsLeft[i];
+            ir.right[i] += smoothedReflectionsRight[i];
+        }
+
         latestIr = ir;
+    }
+
+    void AddPath(AudioRayResult path, float[] left, float[] right)
+    {
+        SpacetracerListener listener = SpacetracerListener.Instance;
+        HrtfMeasurement m = listener.HrtfData.GetMeasurementForDirection(path.directionFromHead);
+        float gain = path.amplitudeModifier;
+        gain /= Mathf.Max(path.cumulativeDistance, listener.MinListenerDistance);
+        int delayLeft = listener.useDelay ? Mathf.RoundToInt(m.DelayLeft) : 0;
+        int delayRight = listener.useDelay ? Mathf.RoundToInt(m.DelayRight) : 0;
+
+        if(listener.useHrtf)
+        {
+            AudioUtils.AddScaled(m.IrLeft, gain, left, delayLeft);
+            AudioUtils.AddScaled(m.IrRight, gain, right, delayRight);
+        }
+        else
+        {
+            float pan = path.directionFromHead.x / Mathf.Max(path.directionFromHead.magnitude, listener.MinListenerDistance);
+            left[delayLeft] += gain * 0.5f * (1f - pan);
+            right[delayRight] += gain * 0.5f * (1f + pan);
+        }
     }
 
     public void Render(float[] data, int channels)

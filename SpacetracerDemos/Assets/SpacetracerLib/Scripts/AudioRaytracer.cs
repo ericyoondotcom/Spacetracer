@@ -41,7 +41,8 @@ public class AudioRaytracer
             {
                 directionFromHead = listenerTransform.InverseTransformDirection(source.gameObject.transform.position - listenerTransform.position),
                 cumulativeDistance = Vector3.Distance(listenerTransform.position, source.gameObject.transform.position),
-                amplitudeModifier = SpacetracerListener.Instance.DirectPathAmplitudeModifier
+                amplitudeModifier = SpacetracerListener.Instance.DirectPathAmplitudeModifier,
+                isDirect = true
             };
             source.AddRayResult(rayResult);
         }
@@ -73,7 +74,7 @@ public class AudioRaytracer
         Vector3 currentPosition = origin;
         float cumulativeDistance = 0;
 
-        void ConnectToSoundSources()
+        void ConnectToSoundSources(float pathEnergy)
         {
             // We do a Phong-style direct closed-form lookup to all sources
             foreach(SpacetracerSourceRaytraced source in sources)
@@ -85,11 +86,13 @@ public class AudioRaytracer
                 {
                     directionFromHead = listenerTransform.InverseTransformDirection(initialDirection),
                     cumulativeDistance = cumulativeDistance + Vector3.Distance(currentPosition, source.gameObject.transform.position),
-                    amplitudeModifier = SpacetracerListener.Instance.RayAmplitudeModifier / numRays
+                    amplitudeModifier = pathEnergy * SpacetracerListener.Instance.RayAmplitudeModifier / numRays
                 };
                 source.AddRayResult(rayResult);
             }
         }
+
+        float energy = 1f;
 
         for(int bounce = 0; bounce < maxBounces; bounce++)
         {
@@ -97,42 +100,18 @@ public class AudioRaytracer
             if(!didHit) return;
 
             // TODO: replace these numbers with material properties
-            float reflectionProb = 1f;
-            float scatterProb = 2f;
-            float absorbProb = 5f;
-            float transmitProb = 0f;
+            float absorption = 0.625f;
+            float scattering = 2f / 3f;
 
-            float random = Random.Range(0f, reflectionProb + scatterProb + absorbProb + transmitProb);
-            Debug.Log(random);
-            if(random < reflectionProb)
-            {
-                // Reflect
-                currentDirection = Vector3.Reflect(currentDirection, hitInfo.normal);
-                cumulativeDistance += Vector3.Distance(currentPosition, hitInfo.point);
-                currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
-            }
-            else if(random < reflectionProb + scatterProb)
-            {
-                // Scatter
-                currentDirection = (hitInfo.normal + Random.onUnitSphere).normalized;
-                cumulativeDistance += Vector3.Distance(currentPosition, hitInfo.point);
-                currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
+            cumulativeDistance += hitInfo.distance;
+            currentPosition = hitInfo.point + hitInfo.normal * 0.001f;
+            energy *= 1f - absorption;
 
-                ConnectToSoundSources();
-            }
-            else if(random < reflectionProb + scatterProb + transmitProb)
-            {
-                // Transmit
-                
-                // apparently most audio engines assume no transmittance?
-                // TODO devise a way to pop out the other side of this gameobject, or otherwise ignore it
-                return;
-            }
-            else
-            {
-                // Absorb
-                return;
-            }
+            ConnectToSoundSources(energy * scattering);
+
+            currentDirection = Random.value < scattering
+                ? (hitInfo.normal + Random.onUnitSphere).normalized
+                : Vector3.Reflect(currentDirection, hitInfo.normal);
         }
     }
 }
@@ -142,4 +121,5 @@ public struct AudioRayResult
     public Vector3 directionFromHead;
     public float cumulativeDistance;
     public float amplitudeModifier; // should NOT take into account distance rolloff
+    public bool isDirect;
 }
