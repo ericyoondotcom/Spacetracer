@@ -12,6 +12,7 @@ public class BarbershopSequence : MonoBehaviour
     [SerializeField] private float patternDuration = 6f;
     [SerializeField] private float fadeDuration = 1.5f;
 
+    private Canvas fadeCanvas;
     private Image fader;
     private bool isPlaying;
 
@@ -19,9 +20,9 @@ public class BarbershopSequence : MonoBehaviour
     {
         GameObject canvasObject = new GameObject("BarbershopFadeCanvas", typeof(Canvas));
         canvasObject.transform.SetParent(transform, false);
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = -100;
+        fadeCanvas = canvasObject.GetComponent<Canvas>();
+        fadeCanvas.renderMode = XRPlatform.IsVR ? RenderMode.WorldSpace : RenderMode.ScreenSpaceOverlay;
+        fadeCanvas.sortingOrder = -100;
 
         GameObject faderObject = new GameObject("Fader", typeof(RectTransform));
         faderObject.transform.SetParent(canvasObject.transform, false);
@@ -39,6 +40,16 @@ public class BarbershopSequence : MonoBehaviour
     public void Play()
     {
         if(isPlaying) return;
+        if(XRPlatform.IsVR)
+        {
+            Camera headCamera = Camera.main;
+            RectTransform canvasRect = (RectTransform)fadeCanvas.transform;
+            canvasRect.SetParent(headCamera.transform, false);
+            canvasRect.localPosition = new Vector3(0f, 0f, headCamera.nearClipPlane + 0.05f);
+            canvasRect.localRotation = Quaternion.identity;
+            canvasRect.localScale = Vector3.one;
+            canvasRect.sizeDelta = new Vector2(10f, 10f);
+        }
         StartCoroutine(RunSequence());
     }
 

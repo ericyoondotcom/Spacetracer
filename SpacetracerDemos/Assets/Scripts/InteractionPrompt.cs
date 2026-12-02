@@ -10,6 +10,7 @@ public class InteractionPrompt : MonoBehaviour
     [SerializeField] private UnityEvent onInteract;
 
     private Canvas canvas;
+    private InputAction interactAction;
     private bool isPlayerInRange;
 
     private void Awake()
@@ -20,6 +21,18 @@ public class InteractionPrompt : MonoBehaviour
         SphereCollider trigger = GetComponent<SphereCollider>();
         trigger.isTrigger = true;
         trigger.radius = interactDistance / transform.lossyScale.x;
+    }
+
+    private void OnEnable()
+    {
+        interactAction = InputSystem.actions.FindAction("Interact");
+        interactAction.performed += OnInteractPerformed;
+        interactAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        interactAction.performed -= OnInteractPerformed;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -36,12 +49,9 @@ public class InteractionPrompt : MonoBehaviour
         canvas.enabled = false;
     }
 
-    private void Update()
+    private void OnInteractPerformed(InputAction.CallbackContext context)
     {
-        if(isPlayerInRange && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
-        {
-            onInteract.Invoke();
-        }
+        if(isPlayerInRange) onInteract.Invoke();
     }
 
     private void LateUpdate()

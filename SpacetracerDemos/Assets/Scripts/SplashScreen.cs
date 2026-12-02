@@ -6,23 +6,20 @@ public class SplashScreen : MonoBehaviour
 {
     private InputAction startAction;
 
-    private void Start()
+    private void OnEnable()
     {
-        startAction = new InputAction(binding: "<Keyboard>/space");
+        startAction = InputSystem.actions.FindAction("StartGame");
+        startAction.performed += OnStartPerformed;
         startAction.Enable();
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
-        startAction.Disable();
-        startAction.Dispose();
+        startAction.performed -= OnStartPerformed;
     }
-    
-    private void Update()
+
+    private void OnStartPerformed(InputAction.CallbackContext context)
     {
-        if(startAction.triggered)
-        {
-            SceneManager.LoadScene("GYA6");
-        }
+        SceneManager.LoadScene("GYA6");
     }
 }

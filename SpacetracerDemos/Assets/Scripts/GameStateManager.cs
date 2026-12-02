@@ -9,6 +9,8 @@ public class GameStateManager : MonoBehaviour
 
     public bool IsSpacetracerEnabled => isSpacetracerEnabled;
 
+    private InputAction toggleAction;
+
     private void Awake()
     {
         if(Instance != null)
@@ -19,18 +21,27 @@ public class GameStateManager : MonoBehaviour
         Instance = this;
     }
 
+    private void OnEnable()
+    {
+        toggleAction = InputSystem.actions.FindAction("ToggleSpacetracer");
+        toggleAction.performed += OnTogglePerformed;
+        toggleAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        toggleAction.performed -= OnTogglePerformed;
+    }
+
     private void Start()
     {
         ApplySpacetracerState();
     }
 
-    private void Update()
+    private void OnTogglePerformed(InputAction.CallbackContext context)
     {
-        if(Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
-        {
-            isSpacetracerEnabled = !isSpacetracerEnabled;
-            ApplySpacetracerState();
-        }
+        isSpacetracerEnabled = !isSpacetracerEnabled;
+        ApplySpacetracerState();
     }
 
     private void ApplySpacetracerState()

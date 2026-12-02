@@ -9,6 +9,7 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
     private AudioSource audioSource;
     private List<AudioRayResult> currentRays;
     private ISpatialRenderer spatialRenderer;
+    private SpacetracerListener listener;
 
     private void Awake()
     {
@@ -27,7 +28,8 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
     private void Start()
     {
         AudioSettings.GetDSPBufferSize(out int bufferLength, out _);
-        spatialRenderer = SpacetracerListener.Instance.CreateSpatialRenderer(bufferLength);
+        listener = SpacetracerListener.Instance;
+        spatialRenderer = listener.CreateSpatialRenderer(bufferLength);
     }
 
     private void OnAudioFilterRead(float[] data, int channels)
@@ -38,6 +40,7 @@ public class SpacetracerSourceRaytraced : MonoBehaviour
             return;
         }
         spatialRenderer.Render(data, channels);
+        if(!listener.doRaytracing) return;
         for (int i = 0; i < data.Length; i++)
         {
             data[i] *= volumeModifier;

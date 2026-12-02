@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Scenes/GhostHunters.unity
+    guid: e7d85b023eef1454280b79201b40ae33
+  - enabled: 1
     path: Assets/_Scenes/Splash.unity
     guid: 5c668791b8ac44183a6feadcfdec1aa6
   - enabled: 1
