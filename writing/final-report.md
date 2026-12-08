@@ -18,7 +18,7 @@ While modern video games often implement the latest real-time computer graphics 
 
 The Spacetracer plugin implements two main audio technologies: (1) audio raytracing, and (2) spatial audio.
 
-Audio Raytracing is a direct descendant of 3D Graphics Raytracing, a technique conceptualized by pioneers c. 1980. [Turner Whitted,  "An Improved Illumination Model for Shaded Display", Communications of the ACM, 1980] Sound and light are both able to be represented as rays eminating from sources (lights or speakers) and terminating at the observer (eyes or ears). Sound and light rays are both subject to interactions with materials in the real world, bouncing off of opaque surfaces (reflection/refraction) and transmitting through translucent ones. As such, raytracing is suitable for the computation of both realistic graphics and realistic audio.
+Audio Raytracing is a cousin of 3D Graphics Raytracing, which is a technique conceptualized by pioneers c. 1980. [Turner Whitted,  "An Improved Illumination Model for Shaded Display", Communications of the ACM, 1980] Sound and light are both able to be represented as rays emanating from sources (lights or speakers) and terminating at the observer (eyes or ears). Sound and light rays are both subject to interactions with materials in the real world, bouncing off of opaque surfaces (reflection/scattering) and transmitting through translucent ones. As such, raytracing is suitable for the computation of both realistic graphics and realistic audio.
 
 Spatial Audio is the name for a collection of techniques to enhance the spatial perception of computer-generated sound. In the real world, the anatomy of the human ears and the processing that occurs in the human brain give us the amazing ability to locate the direction and distance of sound sources. Even without visual cues, most humans can pinpoint the angle (relative to their head) and approximate distance of possibly many different sound sources. This may seem surprising, given that we only have two ears; however, the shape of the outer ear gives us additional cues to the location of incoming sounds. By re-creating such anatomical effects with digital signal processing, we can emulate these spatial effects in virtual worlds to enhance a player's perception of their environment.
 
@@ -26,7 +26,7 @@ Spacetracer packages implementations of both of these technologies in a distribu
 
 ### Existing Work
 
-Spacetracer is not the first audio library of its kind. Commercial libraries such as FMOD [https://www.fmod.com/unity] give AAA studios and professionals powerful tools, and open-source software such as Steam Audio [https://valvesoftware.github.io/steam-audio/] expose many options for developers to tune. Furthermore, many VR platforms offer proprietary solutions [https://developers.meta.com/vr/documentation/unity/meta-xr-audio-sdk-unity/] that are platform-specific.
+Spacetracer is not the first audio library of its kind. Commercial libraries such as FMOD [https://www.fmod.com/unity] give AAA studios and professionals powerful tools, and open-source software such as Steam Audio [https://valvesoftware.github.io/steam-audio/] exposes many options for developers to tune. Furthermore, many VR platforms offer proprietary solutions [https://developers.meta.com/vr/documentation/unity/meta-xr-audio-sdk-unity/] that are platform-specific.
 
 My goal with Spacetracer was to develop a spatial audio library targeted at hobbyist, student, and indie developers intending to make cross-platform experiences. Professional tools remain the best for large studios, as they provide the greatest flexibility and customization; Spacetracer caters to those who want a "plug-and-play" solution with minimal setup or requisite technical knowledge.
 
@@ -38,13 +38,13 @@ In this section, I will introduce audio raytracing algorithms in the context of 
 
 #### Results from Graphics Raytracing
 
-There are many graphics raytracing algorithms, but the most simple of them can be described as:
+There are many graphics raytracing algorithms, but the simplest of them can be described as:
 1. For each pixel that the virtual camera should render, shoot a ray with the appropriate 3D rotation
 2. For each ray, find its intersection with scene meshes; reflect, transmit, or refract accordingly
-3. After a maximum number of bounces, or when an idedal opaque object is hit, conduct a standard Phong [Illumination for Computer Generated Pictures, Bui Tuong Phong] lighting lookup to assign the pixel a final color.
+3. After a maximum number of bounces, or when an ideal opaque object is hit, conduct a standard Phong [Illumination for Computer Generated Pictures, Bui Tuong Phong] lighting lookup to assign the pixel a final color.
 
 Some notable and/or unintuitive details:
-- Unlike light rays in real life, rays in our algorithm eminate from the eye and land on objects. This is so that we only run computation that is directly relevant to the final image output.
+- Unlike light rays in real life, rays in our algorithm emanate from the eye and land on objects. This is so that we only run computation that is directly relevant to the final image output.
 - Light rays do not need to travel and intersect with a light source; step 3 falls back to the standard lighting algorithm used in non-raytraced graphical applications. Otherwise, we would need to cast many more rays, due to the sparsity of the set of rays that ends up terminating at a light source.
 
 [Lectures, CPSC 5780 "Computer Graphics", Dr. Theodore Kim, Yale University]
@@ -53,7 +53,7 @@ Some notable and/or unintuitive details:
 #### Application to Audio Raytracing
 
 In the audio world, many of the graphics raytracing concepts apply. Specifically:
-- Phong lighting lookups → exact same algorithm (inverse square rolloff, occlusion check)
+- Phong lighting lookups → exact same algorithm (inverse distance rolloff, occlusion check)
 - Shadow masking → simple straight-line occlusion check
 - Mirror surfaces → soundwave reflection (e.g. marble)
 - Opaque surfaces → soundwave scattering (e.g. brick)
@@ -73,16 +73,16 @@ We will see that we need to make simplifying assumptions/changes to our algorith
 
 It is widely known that the presence of two ears allows us to determine whether a sound is coming from the left or the right side of our head. One may guess that this is due to differences in amplitude between the left and right ears for a given sound. If the signal coming from the left ear is louder, we reasonably conclude that the sound is on the left side of our head. This effect is called an _interaural intensity difference_ (IID).
 
-Less obvious is the effect of _interaural time differences_ (ITDs). The speed of sound is slow enough for our brains to pick up on timing differences between signals originating from our left and right ears. If you were to hear a waveform played in our left ear, then repeated in your right ear with a slight delay (but with the same amplitude), you may perceive the sound as being on the left side of your head.
+Less obvious is the effect of _interaural time differences_ (ITDs). The speed of sound is slow enough for our brains to pick up on timing differences between signals originating from our left and right ears. If you were to hear a waveform played in your left ear, then repeated in your right ear with a slight delay (but with the same amplitude), you may perceive the sound as being on the left side of your head.
 
-ITDs and IIDs give us left-right (stereo) perception, but as you may know from lived experience, you are able to locate whether sounds are high/low or front/back relative to your head. This is due to the shape of the outer ear. Cartilage, like any other material, applies a filter on transmitted and reflected sound waves; the human ear is shaped so that we are able to innately discern the direction of a sound source on a sphere, rather than simply between left and right.
+ITDs and IIDs give us left-right (stereo) perception, but as you may know from lived experience, you are able to locate whether sounds are high/low or front/back relative to your head. This is due to the shape of the outer ear: our cartilage is shaped to bounce and filter sounds so that we are able to innately discern the direction of a sound source on a sphere, rather than simply between left and right.
 
 > ![Spatial Perception](./resources/spatial-perception.png)
 > 
 > Image from _Immersive Sound_, Roginska.
 
-Note that ITDs and IIDs have a much more outsized effect than that of the outer ear. This creates a "cone of confusion" in which a listener may be unable to tell with certainty whether a sound is coming from in front or behind. In the real world, humans are able to resolve this confusion through an instinctive tilt of the head; this reflex does not hold in Desktop 3D programs, which may cause disorientation among players. However, this head tilting response applies naturally to VR environments. For this reason, I made sure to develop VR demos alongside traditional Desktop 3D demos.
 
+Note that ITDs and IIDs have an outsized effect than that of the outer ear. This creates a "cone of confusion" in which a listener may be unable to tell with certainty whether a sound is coming from in front or behind, when the ITDs and IIDs are not outsized. In the real world, humans are able to resolve this confusion through an instinctive tilt of the head; this reflex does not hold in Desktop 3D programs, which may cause disorientation among players. However, this head tilting response applies naturally to VR environments. For this reason, I made sure to develop VR demos alongside traditional Desktop 3D demos.
 > ![Tilting Head response](./resources/tilting-head.png)
 > 
 > Image from _Immersive Sound_, Roginska.
@@ -91,9 +91,9 @@ Note that ITDs and IIDs have a much more outsized effect than that of the outer 
 
 #### Spatial Audio Rendering Techniques
 
-Depending on the speaker setup of the player, many spatial audio rendering techniques are available. For example, the player has a home theater setup with speakers physically placed around the listener, they can be used to send different signals to achieve physical spatial separation of sounds.
+Depending on the speaker setup of the player, many spatial audio rendering techniques are available. For example, if the player has a home theater setup with speakers physically placed around the listener, they can be used to send different signals to achieve physical spatial separation of sounds.
 
-The rendering technique that we are interested in is called _binaural audio through headphones_. We assume we can play two independent signals to each ear, with zero leakage occuring between channels. Spacetracer currently only supports binaural headphones rendering, although it has been architected in a way such that it is easily extensible with regards to support for other rendering methods.
+The rendering technique that we are interested in is called _binaural audio through headphones_. We assume we can play two independent signals to each ear, with zero leakage occurring between channels. Spacetracer currently only supports binaural headphones rendering, although it has been architected in a way such that it is easily extensible with regards to support for other rendering methods.
 
 #### Head-Related Transfer Functions
 
@@ -123,7 +123,7 @@ I define an interface `ISpatialRenderer` that applies a filter to a list of inco
 
 The class `BinauralHeadphonesRenderer` implements the above interface, and performs the algorithm of applying the HRTF filter.
 
-My initial implementation resulted in audio artifacts when either the source or listener was moving/rotating quickly. Since HRTFs are a collection of physical measurements, and each measurement represents a discrete point in space, quick movements may cause quick jumps from one measurement point to another. To fix this issue, I implemented a feature to crossfade between HRTFs during movement; this required convolutions to be done in the frequency domain, but the increased computational load of a fast Fourier transform was necessary anyway due to the necessity for filtering by audio materials. 
+My initial implementation resulted in audio artifacts when either the source or listener was moving/rotating quickly. Since HRTFs are a collection of physical measurements, and each measurement represents a discrete point in space, quick movements may cause quick jumps from one measurement point to another. To fix this issue, I implemented a feature to crossfade between HRTFs during movement. 
 
 ### Audio Raytracing
 
@@ -133,7 +133,7 @@ One difference between light and audio complicates our algorithm, however. Recal
 
 > In the audio world, _every_ material is reflective, translucent, and opaque at the same time. That is, no real-world material perfectly blocks transmission, perfectly avoids reflection, or perfectly absorbs sound.
 
-In the graphics world, such cases are so rare that we are able to simulate each outcome in $\{\text{reflect}, \text{scatter}, \text{transmit}\}$ with a new ray; however, if we were to do this for audio, our algorithm would quickly grow to $O(3^n)$ with respect to the number of rays. We instead take a probabilistic approach: depending on the audio material's properties, we choose a random outcome of the ray, and only invoke that one branch.
+In the graphics world, such cases are so rare that we are able to simulate each outcome in $\{\text{reflect}, \text{scatter}, \text{transmit}\}$ with a new ray; however, if we were to do this for audio, our algorithm would quickly grow to $O(3^n)$ with respect to the number of bounces. We instead take a probabilistic approach: depending on the audio material's properties, we choose a random outcome of the ray, and only invoke that one branch.
 
 First, to define the algorithm that is analogous to the Phong lookup:
 > **Subroutine: Point-To-Source** $PTS(\vec v)$
@@ -162,7 +162,7 @@ Audio materials in Spacetracer are represented by their behavior probabilities a
 
 When an audio ray hits a material, it chooses its overall behavior (reflect, scatter, or transmit) based on a random draw, weighted by the total energy for each action over all bands. Ideally, we would split the ray into six (one for each band) and simulate them separately, but this would massively increase computational cost. Based on the chosen behavior, the ray's energy in each band is scaled, and the ray moves on to the next bounce.
 
-When the ray finishes its path and connects with an audio source, it is filtered in the frequency domain relative to the amounts of surviving energy in each band.
+When the ray finishes its path and connects with an audio source, it is filtered relative to the amounts of surviving energy in each band.
 
 > ![Concrete](./resources/concrete.png)
 >
@@ -190,15 +190,17 @@ The developer can use three main game scripts in their project.
 >
 > The Spacetracer Source script.
 
+- `SpacetracerSurface` is a simple component that allows the developer to assign an audio material to a mesh.
+
 ### Unity Audio API
 
-The Unity Audio API exposes an `OnAudioFilterRead` callback, which allows any script to transform an audio chunk before it is played by `AudioSource`. Each `SpacetracerSource` is informed of the current filter it should apply by `SpacetracerListener`. It is given a `List` of all valid raytraced paths from listener to sourfce, along with the final HRTF that is to be applied. It then computes one final filter to apply to the chunk, and returns the filtered chunk in the callback.
+The Unity Audio API exposes an `OnAudioFilterRead` callback, which allows any script to transform an audio chunk before it is played by `AudioSource`. Each `SpacetracerSource` is informed of the current filter it should apply by `SpacetracerListener`. It is given a `List` of all valid raytraced paths from listener to source, along with the final HRTF that is to be applied. It then computes one final filter to apply to the chunk, and returns the filtered chunk in the callback.
 
 [Unity docs: https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/onaudiofilterread]
 
 ## Results
 
-I developed a set of interactive examples to demonstrate the abilities of the Spacetracer plugin. You can view video demos of each of the scenes below on Youtube; please wear headphones to enjoy the full effects of the binaural audio renderer.
+I developed a set of interactive examples to demonstrate the abilities of the Spacetracer plugin. You can view video demos of each of the scenes below on YouTube; please wear headphones to enjoy the full effects of the binaural audio renderer.
 
 ### Demonstration: Audio Spatializer
 
@@ -206,31 +208,31 @@ I developed a set of interactive examples to demonstrate the abilities of the Sp
 
 The Spatial Playground is a VR scene that allows the player to experience binaural audio. They are able to grab any of three audio sources with their controllers, and physically move them around their head.
 
-Three different sound types are provided: (1) music coming from the radio, (2) human speech from the penguin, and (3) foley coming from the scissors, recreating the classic "Virtual Barber Shop" spatial audio demonstration ["Virtual Barber Shop (Audio...use headphones, close ur eyes)" by LovelyVirus on Youtube; 2007. https://www.youtube.com/watch?v=IUDTlvagjJA].
+Three different sound types are provided: (1) music coming from the radio, (2) human speech from the penguin, and (3) foley coming from the scissors, recreating the classic "Virtual Barber Shop" spatial audio demonstration ["Virtual Barber Shop (Audio...use headphones, close ur eyes)" by LovelyVirus on YouTube; 2007. https://www.YouTube.com/watch?v=IUDTlvagjJA].
 
 ### Demonstration: Raytracing
 
 ![Inspector demo](./resources/inspector-demo.png)
 
-[Watch on Youtube](https://www.youtube.com/watch?v=wSpi6gFCQWM)
+[Watch on YouTube](https://www.YouTube.com/watch?v=wSpi6gFCQWM)
 
-This simple demo given from the Unity inspector shows how changing a scene's geometry can change the sounds that reach the listener due to raytracing.
+This simple demo shown in the Unity Editor shows how changing a scene's geometry can change the sounds that reach the listener due to raytracing.
 
 ### Demonstration: Open-World Simulation
 
 ![GYA6 demo](./resources/gya6.png)
 
-[Watch on Youtube](https://www.youtube.com/watch?v=CvpEpRGLppw)
+[Watch on YouTube](https://www.YouTube.com/watch?v=CvpEpRGLppw)
 
 _Grand Yale Adventure VI_ (GYA6) is a small open world, showcasing spatial audio, raytracing, and audio material properties.
 
-The player goes on an adventure starting in their dorm room, to a club, to a barbershop. Spacetracer is able to be toggled on and off so the player can hear the effect of the plugin.
+The player goes on an adventure starting in their dorm room, to a club, to a barbershop. Spacetracer can be toggled on and off so the player can hear the effect of the plugin.
 
 ### Demonstration: Audio-Based Game
 
 ![GhostHunters demo](./resources/ghosthunters-demo.png)
 
-[Watch on Youtube](https://www.youtube.com/watch?v=MgoMnO1XW2s)
+[Watch on YouTube](https://www.YouTube.com/watch?v=MgoMnO1XW2s)
 
 To demonstrate that spatial audio truly enables players to locate sound in 3D space, I developed a game where the objective is to hunt down something that you _can't see_. In GhostHunters, your objective is to find and banish ghosts—but you can't see them unless they're directly in front of your flashlight, one that is scarily prone to running out of charge.
 
@@ -244,18 +246,18 @@ However, this is quite a challenge. If an audio listener (i.e. the player) is mo
 
 ### Code
 
-Code for this project is available on [Github](https://github.com/ericyoondotcom/Spacetracer).
+Code for this project is available on [GitHub](https://github.com/ericyoondotcom/Spacetracer).
 
 ### Libraries and Assets Acknowledgement
 
-[PureHDF](https://github.com/Apollo3zehn/PureHDF) is a depedency of Spacetracer and is used under license. (MIT)
+[PureHDF](https://github.com/Apollo3zehn/PureHDF) is a dependency of Spacetracer and is used under license. (MIT)
 
 The Spacetracer demo apps include assets from the [polyperfect Low Poly Ultimate Pack](https://assetstore.unity.com/packages/3d/props/low-poly-ultimate-pack-54733) which are used under license. (Commercial license granted upon purchase to Eric Yoon)
 
 ### AI Use Disclosure
 
 Generative AI assisted in part in the creation of this project. In particular:
-- Inline code suggestions were used via Github Copilot.
+- Inline code suggestions were used via GitHub Copilot.
 - Chatbots with read-only access to the codebase were used to aid in debugging.
 - Agents with read and write access to the codebase were used only during the development of demo scenes.
 
