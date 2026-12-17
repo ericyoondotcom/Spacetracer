@@ -2,6 +2,7 @@
 # Usage: python3 md2tex.py final-report.md ~/Desktop/template.zip final-report.tex
 
 import re
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -10,6 +11,8 @@ MD_PATH = Path(sys.argv[1])
 TEMPLATE_ZIP = Path(sys.argv[2]).expanduser()
 OUT_PATH = Path(sys.argv[3])
 CREST_PATH = "resources/yale-crest.png"
+MIN_FIGURE_DPI = 150
+MAX_FIGURE_WIDTH_MM = 120
 
 CITATION_RULES = [
     ("whitted", "Turner Whitted"),
@@ -53,7 +56,8 @@ TEMPLATE_LINES_TO_DROP = {
 
 CITE_PATTERN = re.compile(r"(?<!!)\[([^\[\]]+)\](?!\()")
 LIST_ITEM = re.compile(r"^(\s*)([-*]|\d+\.)\s+(.*)$")
-IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)$")
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+IMAGES_ONLY = re.compile(r"(?:\s*!\[[^\]]*\]\([^)]+\))+\s*")
 LINK_ONLY = re.compile(r"^\[[^\]]+\]\([^)]+\)$")
 
 STYLE_PREAMBLE = [
@@ -134,10 +138,21 @@ def convert_inline(text):
     return text.strip()
 
 
-def figure(alt, path, caption_lines, link=None):
-    path = path.removeprefix("./")
-    out = [r"\begin{figure}[H]", r"\centering",
-           r"\includegraphics[width=0.8\linewidth,height=0.4\textheight,keepaspectratio,alt={" + convert_inline(alt) + "}]{" + path + "}"]
+def figure_width(path):
+    header = (MD_PATH.parent / path).read_bytes()[:24]
+    if header[:8] != b"\x89PNG\r\n\x1a\n":
+        return r"0.8\linewidth"
+    natural_mm = struct.unpack(">I", header[16:20])[0] / MIN_FIGURE_DPI * 25.4
+    return f"{natural_mm:.0f}mm" if natural_mm < MAX_FIGURE_WIDTH_MM else r"0.8\linewidth"
+
+
+def figure(images, caption_lines, link=None):
+    out = [r"\begin{figure}[H]", r"\centering"]
+    for index, (alt, path) in enumerate(images):
+        if index:
+            out.append(r"\par\vspace{0.5em}")
+        path = path.removeprefix("./")
+        out.append(r"\includegraphics[width=" + figure_width(path) + r",height=0.4\textheight,keepaspectratio,alt={" + convert_inline(alt) + "}]{" + path + "}")
     if link:
         out += [r"\par\vspace{0.5em}", r"{\small " + convert_inline(link) + "}"]
     if caption_lines:
@@ -192,9 +207,8 @@ def render_blocks(lines):
                 quoted.append(re.sub(r"^> ?", "", lines[i]))
                 i += 1
             content = [q for q in quoted if q.strip()]
-            image = IMAGE.match(content[0].strip())
-            if image:
-                out += figure(image.group(1), image.group(2), [c.strip() for c in content[1:]])
+            if IMAGES_ONLY.fullmatch(content[0]):
+                out += figure(IMAGE.findall(content[0]), [c.strip() for c in content[1:]])
             elif any(LIST_ITEM.match(q) for q in quoted):
                 out += [r"\begin{tcolorbox}[colback=gray!4,colframe=gray!45,boxrule=0.4pt,arc=1.5pt,left=8pt,right=8pt]"] + render_blocks(quoted) + [r"\end{tcolorbox}"]
             else:
@@ -214,11 +228,10 @@ def render_blocks(lines):
             block.append(lines[i])
             i += 1
         joined = " ".join(line.strip() for line in block)
-        image = IMAGE.match(joined)
         if re.fullmatch(r"(\s*\x01\w+\x02\s*)+", joined):
             attach_citations(out, prose_index, re.findall(r"\x01(\w+)\x02", joined))
             continue
-        if image:
+        if IMAGES_ONLY.fullmatch(joined):
             following = i
             while following < len(lines) and not lines[following].strip():
                 following += 1
@@ -226,7 +239,7 @@ def render_blocks(lines):
             if following < len(lines) and LINK_ONLY.match(lines[following].strip()):
                 link = lines[following].strip()
                 i = following + 1
-            out += figure(image.group(1), image.group(2), [], link)
+            out += figure(IMAGE.findall(joined), [], link)
         else:
             prose_index = len(out)
             out.append(convert_inline(joined))
@@ -262,7 +275,7 @@ def render_body(lines):
 def render_bibliography():
     if sorted(cite_order) != sorted(BIBLIOGRAPHY):
         raise SystemExit(f"Cited {cite_order} but bibliography has {list(BIBLIOGRAPHY)}")
-    out = [r"\clearpage", r"\phantomsection", r"\addcontentsline{toc}{chapter}{\bibname}", r"\begin{thebibliography}{99}"]
+    out = [r"\clearpage", r"\phantomsection", r"\addcontentsline{toc}{chapter}{\bibname}", r"\begin{thebibliography}{99}", r"\setlength{\itemsep}{0pt}", r"\setlength{\parsep}{0pt}"]
     for key in cite_order:
         out.append(r"\bibitem{" + key + "} " + BIBLIOGRAPHY[key])
     out.append(r"\end{thebibliography}")

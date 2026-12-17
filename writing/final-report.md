@@ -49,7 +49,7 @@ There are many graphics raytracing algorithms, but the simplest of them can be d
 
 > ![Rays](./resources/rays-diagram.png)
 >
-> A diagram depicting the path of a ray. By `Kolibri-enwiki` on Wikimedia Commons (CC BY-SA 2.5)
+> A diagram depicting the path of a ray. By `Kolibri-enwiki` on Wikimedia Commons (CC BY-SA 2.5).
 
 Some notable and/or unintuitive details:
 - Unlike light rays in real life, rays in our algorithm emanate from the eye and land on objects. This is so that we only run computation that is directly relevant to the final image output.
@@ -87,7 +87,7 @@ It is widely known that the presence of two ears allows us to determine whether 
 
 Less obvious is the effect of _interaural time differences_ (ITDs). The speed of sound is slow enough for our brains to pick up on timing differences between signals originating from our left and right ears. If you were to hear a waveform played in your left ear, then repeated in your right ear with a slight delay (but with the same amplitude), you may perceive the sound as being on the left side of your head.
 
-The respective contributions of IIDs and ITDs are known to vary by sound frequency. It is understood that IIDs are the dominant disciminator for high frequencies, while ITDs have a greater effect for low frequencies. The brain's utilization of both signals is known as "duplex theory."
+The respective contributions of IIDs and ITDs are known to vary by sound frequency. It is understood that IIDs are the dominant discriminator for high frequencies, while ITDs have a greater effect for low frequencies. The brain's utilization of both signals is known as "duplex theory."
 
 ITDs and IIDs give us left-right (stereo) perception, but as you may know from lived experience, you are able to locate whether sounds are high/low or front/back relative to your head. Much of this is due to the shape of the pinnae (outer ear): our cartilage is shaped to bounce and filter sounds so that we are able to innately discern the direction of a sound source on a sphere, rather than simply between left and right. The head and torso also contribute to spatial perception, as they may occlude (certain frequencies of) sounds coming from certain directions.
 
@@ -96,7 +96,7 @@ ITDs and IIDs give us left-right (stereo) perception, but as you may know from l
 > Image from _Immersive Sound_, Roginska. The top two graphics depict ITDs and IIDs and their effect on the time-domain audio waveform. The bottom graphic shows how the outer ear applies a natural filter, shaping the frequency-domain spectrogram of a white noise sample.
 
 
-Note that ITDs and IIDs have an outsized effect than that of the outer ear. This creates a "cone of confusion" in which a listener may be unable to tell with certainty whether a sound is coming from in front or behind, when the ITDs and IIDs are not outsized. In the real world, humans are able to resolve this confusion through an instinctive tilt of the head; this reflex does not hold in Desktop 3D programs, which may cause disorientation among players. However, this head tilting response applies naturally to VR environments, which allow head tracking. For this reason, I made sure to develop VR demos alongside traditional Desktop 3D demos.
+Note that ITDs and IIDs have a more outsized effect than that of the outer ear. This creates a "cone of confusion" in which a listener may be unable to tell with certainty whether a sound is coming from in front or behind, when the ITDs and IIDs are not substantial. In the real world, humans are able to resolve this confusion through an instinctive tilt of the head; this reflex does not hold in Desktop 3D programs, which may cause disorientation among players. However, this head tilting response applies naturally to VR environments, which allow head tracking. For this reason, I made sure to develop VR demos alongside traditional Desktop 3D demos.
 > ![Tilting Head response](./resources/tilting-head.png)
 > 
 > Image from _Immersive Sound_, Roginska. A human can resolve a confusing spatial perception by rotating their head, amplifying ITD and IID effects.
@@ -139,11 +139,11 @@ My initial implementation resulted in audio artifacts when either the source or 
 
 #### Algorithmic Complexity
 
-For each audio chunk, for each source, one time-domain convolution has to be completed. By the nature of this "sliding window" operation, the computational complexity is upper-bounded by $O(n_\text{chunk} + n_{filter})$, the sum of the number of samples in the incoming audio chunk and the HRIR filter respectively.
+For each audio chunk, for each source, one time-domain convolution has to be completed. By the nature of this "sliding window" operation, the computational complexity is upper-bounded by $O(n_\text{chunk} + n_\text{filter})$, the sum of the number of samples in the incoming audio chunk and the HRIR filter respectively.
 
 HRIR filters can be assumed to be short, since they measure the filtered output of a very short click. The length of the chunk is platform-dependent; we assume that the Unity game engine sets a reasonable chunk length given the machine's processing power, such that we never "fall behind."
 
-Note that slowdowns in the audio processing thread has a much more noticeable effect than a slowdown in the raytracing computations; in the former case, the player may hear an audible click, while in the latter case, we might simply use outdated position information.
+Note that slowdowns in the audio processing thread have a much more noticeable effect than a slowdown in the raytracing computations; in the former case, the player may hear an audible click, while in the latter case, we might simply use outdated position information.
 
 ### Audio Raytracing
 
