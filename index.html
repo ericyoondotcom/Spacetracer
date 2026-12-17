@@ -1,0 +1,108 @@
+<html>
+<head>
+    <title>SPACETRACER: Real-Time Raytraced Spatial Audio Engine</title>
+    <style>
+        body {
+            margin: 50px;
+            background-color: #00356b;
+            font-family: "Helvetica Neue", sans-serif;
+            color: #FFFFFF;
+        }
+        h1, h2 {
+            font-weight: bolder;
+        }
+        #subtitle {
+            font-weight: normal;
+            font-style: italic;
+        }
+        #advisors {
+            font-style: italic;
+            font-weight: normal;
+        }
+        .rainbow {
+            --tile: 200px;
+            background: repeating-linear-gradient(-45deg, hsl(0 80% 82%), hsl(30 80% 82%), hsl(60 80% 82%), hsl(120 80% 82%), hsl(180 80% 82%), hsl(240 80% 82%), hsl(300 80% 82%), hsl(0 80% 82%) calc(var(--tile) / 1.41421));
+            background-size: var(--tile) var(--tile);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: scroll-right 10s linear infinite;
+        }
+        .rainbow:hover {
+            animation: scroll-right 10s linear infinite, scroll-right-fast 0.4s linear infinite;
+            animation-composition: add;
+        }
+        @keyframes scroll-right {
+            from { background-position-x: 0; }
+            to { background-position-x: var(--tile); }
+        }
+        @keyframes scroll-right-fast {
+            from { background-position-x: 0; }
+            to { background-position-x: var(--tile); }
+        }
+        #images-container {
+            margin-top: 50px;
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 20px;
+        }
+        #images-container img {
+            flex: 1;
+            min-width: 0;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+        #half {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            font-size: 20px;
+            align-items: stretch;
+        }
+        #half p, #half div {
+            margin: 50px 0;
+            padding: 20px;
+            border: 1px #FFFFFF solid;
+            width: 46%;
+        }
+        #abstract {
+            display: block;
+        }
+        a {
+            color: #FFFFFF;
+        }
+        ul {
+            margin: 0;
+        }
+        ul li {
+            margin-bottom: 5px;
+            text-underline-offset: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1><span class="rainbow">SPACETRACER</span>: A Real-Time Raytraced Spatial Audio Engine</h1>
+    <h2 id="author">Eric Yoon's Computer Science Senior Thesis</h2>
+    <h3 id="advisors">Advisors: Dr. Mike Shah (Yale CS), Dr. Elliot Canfield-Dafilou (Yale Institute of Sacred Music)</h3>
+    <div id="images-container">
+        <img src="writing/resources/ghosthunters-demo.png" alt="Ghosthunters demo">
+        <img src="writing/resources/playground-demo.png" alt="Playground demo">
+        <img src="writing/resources/gya6-club.png" alt="GYA6 demo">
+    </div>
+    <div id="half">
+        <p id="abstract">
+            While modern video games often implement the latest real-time computer graphics technology, adoption of cutting-edge audio techniques has significantly lagged behind. Two-channel stereo audio with basic inverse-square decay is seen as "good enough."  Modern techniques such as audio raytracing and audio spatialization are well-developed in the research world, yet seldom implemented in commercial video games due to the technical complexity of supporting such systems. I present <em>Spacetracer</em>, a spatial audio and audio raytracing plugin for Unity, created with developer experience in mind. Spacetracer is a "plug-and-play" solution to bring the latest audio technology to Desktop 3D and Virtual Reality (VR) apps. 
+        </p>
+        <div id="links">
+            <ul>
+                <li><a href="writing/final-report.pdf">Report</a></li>
+                <li><a href="poster.pdf">Poster</a></li>
+                <li><a href="writing/proposal.pdf">Project proposal</a></li>
+                <li><a href="https://github.com/ericyoondotcom/spacetracer">Code (GitHub)</a></li>
+            </ul>
+        </div>
+    </div>
+<body>
+</html>
